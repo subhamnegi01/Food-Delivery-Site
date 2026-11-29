@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KhaanaHub — Food Delivery | Order from the best restaurants near you</title>
+  <meta name="description"
+    content="KhaanaHub delivers your favourite food from top-rated restaurants in Delhi NCR, Mumbai, Bengaluru, Hyderabad & more. Order Biryani, Pizza, Burgers, North Indian and 100+ cuisines." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=16" />
+</head>
+
+<body>
+
+  <!-- ═══════════════════════ NAVBAR ═══════════════════════ -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <div class="nav-brand-group">
+        <button type="button" class="nav-back-btn" id="nav-back-btn" title="Go Back" aria-label="Go Back" style="display: none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <a href="#" class="nav-logo" id="nav-logo" data-route="home">
+          <span class="logo-icon">🍽️</span>
+          <span class="logo-text">Khaana<span class="logo-accent">Hub</span></span>
+          <span class="logo-badge">INDIA</span>
+        </a>
+
+        <div class="nav-location" id="nav-location">
+          <button class="location-btn" id="location-btn" title="Choose Delivery City">
+            <span class="loc-live-dot"></span>
+            <svg class="loc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span class="loc-city" id="current-city-label">Select City</span>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+          <div class="city-dropdown" id="city-dropdown"></div>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button class="nav-btn nav-gold-chip" id="nav-gold-btn" type="button" title="KhaanaHub Gold VIP — ₹199 for 6 Months"
+          style="display: none;">
+          <span class="nl-icon">👑</span>
+          <span class="btn-label">Gold VIP</span>
+          <span class="nl-badge-free" id="nav-gold-badge">₹199</span>
+        </button>
+        <button class="nav-btn nav-admin-chip" id="nav-admin-btn" type="button" title="Admin Portal"
+          style="display: none;">
+          <span class="nl-icon">🛡️</span>
+          <span class="btn-label">Admin Portal</span>
+        </button>
+        <button class="nav-btn help-btn" id="nav-help-btn" title="24x7 Customer Support">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <span class="btn-label">Help</span>
+        </button>
+        <button class="nav-btn orders-nav-btn" id="nav-orders-btn" type="button" title="My Orders &amp; Live Tracking"
+          style="display: none;">
+          <span class="orders-live-dot" id="nav-orders-live-dot" style="display: none;"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+            <line x1="12" y1="22.08" x2="12" y2="12" />
+          </svg>
+          <span class="btn-label">Orders</span>
+        </button>
+        <button class="nav-btn cart-btn" id="cart-btn" style="display: none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="9" cy="21" r="1" />
+            <circle cx="20" cy="21" r="1" />
+            <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6" />
+          </svg>
+          <span class="cart-badge" id="cart-badge">0</span>
+          <span class="btn-label">Cart</span>
+        </button>
+        <button class="nav-btn" id="signin-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          <span class="btn-label">Sign In</span>
+        </button>
+        <div class="user-menu-wrap" id="user-menu-wrap" style="display: none;">
+          <button class="user-pill-btn" id="user-pill-btn" type="button">
+            <span class="user-avatar-circle" id="user-avatar-initials">U</span>
+            <span class="btn-label" id="user-pill-name">User</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+          <div class="user-dropdown-menu" id="user-dropdown-menu">
+            <div style="padding: 10px 16px; border-bottom: 1px solid var(--border-color);">
+              <div style="font-weight: 600; color: var(--text-primary); font-size: 13px;" id="user-menu-email">
+                user@khaanahub.com</div>
+              <div
+                style="font-size: 11px; color: var(--color-primary); font-weight: 700; display: flex; align-items: center; gap: 6px; margin-top: 3px;">
+                <span id="user-menu-role">CUSTOMER</span>
+                <span id="admin-badge-pill"
+                  style="display: none; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; padding: 2px 7px; border-radius: 9999px; font-size: 9px; font-weight: 800; letter-spacing: 0.6px;">ADMIN</span>
+              </div>
+            </div>
+            <button class="user-dropdown-item" id="my-profile-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                style="width:16px;height:16px;">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span style="flex:1;">My Profile</span>
+            </button>
+            <button class="user-dropdown-item" id="user-menu-gold-btn" type="button" style="display: none;">
+              <span style="font-size: 16px;">👑</span>
+              <span style="flex:1;">Gold VIP</span>
+              <span class="dropdown-gold-badge" id="dropdown-gold-badge">₹199 / 6 Mo</span>
+            </button>
+            <button class="user-dropdown-item" id="my-orders-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                style="width:16px;height:16px;">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
+              </svg>
+              <span style="flex:1;">My Orders</span>
+              <span class="dropdown-orders-badge" id="dropdown-orders-badge" style="display: none;">0</span>
+            </button>
+            <button class="user-dropdown-item" id="admin-dashboard-btn" type="button"
+              style="display: none; color: #4f46e5; font-weight: 600;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                style="width:16px;height:16px;">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              Admin Dashboard
+            </button>
+            <button class="user-dropdown-item logout" id="logout-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                style="width:16px;height:16px;">
+                <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
+              </svg>
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+
+  <!-- ═══════════════════════ MAIN APP CONTAINER ═══════════════════════ -->
+  <main class="app-main" id="app-main">
+
+    <!-- ────────── HOME PAGE ────────── -->
+    <section class="page page-home active" id="page-home">
+
+      <!-- Hero Section -->
+      <div class="hero" id="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <h1 class="hero-title">
+            Hungry? Your favourite food,<br />
+            <span class="hero-highlight">delivered in minutes.</span>
+          </h1>
+          <p class="hero-subtitle">Order from 500+ top restaurants across India — Biryani, Pizza, Burgers & more.</p>
+          <div class="hero-search-bar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+            <input type="text" id="hero-search-input" placeholder="Search for restaurant, cuisine or a dish…"
+              autocomplete="off" />
+            <button class="hero-search-btn" id="hero-search-btn">Search</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- City Quick Select -->
+      <div class="section city-section" id="city-section">
+        <div class="container">
+          <div class="section-header">
+            <h2 class="section-title">Explore by City</h2>
+            <p class="section-subtitle">Pick your city to discover local favourites</p>
+          </div>
+          <div class="city-pill-row" id="city-grid"></div>
+        </div>
+      </div>
+
+      <!-- Cuisine Quick Filters -->
+      <div class="section cuisine-section" id="cuisine-section">
+        <div class="container">
+          <div class="section-header">
+            <h2 class="section-title">What's on your mind?</h2>
+            <p class="section-subtitle">Explore curated collections of top restaurants</p>
+          </div>
+          <div class="cuisine-carousel" id="cuisine-carousel"></div>
+        </div>
+      </div>
+
+      <!-- Featured Restaurants -->
+      <div class="section restaurants-section" id="featured-section">
+        <div class="container">
+          <div class="section-header">
+            <h2 class="section-title">Top Rated Near You</h2>
+            <p class="section-subtitle">Highest-rated restaurants in <span id="featured-city-label">your city</span></p>
+          </div>
+          <div class="restaurant-grid" id="featured-grid">
+            <div class="loading-skeleton" id="featured-loading">
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- All Restaurants -->
+      <div class="section restaurants-section" id="all-restaurants-section">
+        <div class="container">
+          <div class="section-header-row">
+            <div>
+              <h2 class="section-title">All Restaurants</h2>
+              <p class="section-subtitle" id="all-restaurants-count">Loading…</p>
+            </div>
+            <div class="header-right-actions">
+              <div class="filter-bar" id="filter-bar">
+                <button class="filter-btn-main" id="open-filter-modal-btn" type="button" title="Open Filter Options">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="filter-btn-icon">
+                    <line x1="4" y1="21" x2="4" y2="14"></line>
+                    <line x1="4" y1="10" x2="4" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12" y2="3"></line>
+                    <line x1="20" y1="21" x2="20" y2="16"></line>
+                    <line x1="20" y1="12" x2="20" y2="3"></line>
+                    <line x1="1" y1="14" x2="7" y2="14"></line>
+                    <line x1="9" y1="8" x2="15" y2="8"></line>
+                    <line x1="17" y1="16" x2="23" y2="16"></line>
+                  </svg>
+                  <span>Filters</span>
+                  <span class="filter-count-badge" id="filter-count-badge" style="display:none;">0</span>
+                </button>
+                <button class="filter-chip active" data-sort="rating">Top Rated</button>
+                <button class="filter-chip" data-sort="costLow">Cost: Low to High</button>
+                <button class="filter-chip" data-sort="costHigh">Cost: High to Low</button>
+                <button class="filter-chip" data-sort="delivery">Fast Delivery</button>
+                <label class="veg-toggle">
+                  <input type="checkbox" id="veg-only-toggle" />
+                  <span class="veg-dot"></span>
+                  Pure Veg
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="restaurant-grid" id="all-restaurants-grid"></div>
+          <div class="load-more-wrap" id="load-more-wrap" style="display:none;">
+            <button class="load-more-btn" id="load-more-btn">Show More Restaurants</button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- App Download / Info Banner -->
+      <div class="section banner-section">
+        <div class="container">
+          <div class="info-banner">
+            <div class="banner-text">
+              <h2>Experience the best food delivery</h2>
+              <p>KhaanaHub partners with 500+ restaurants, delivering happiness to your doorstep across 7 cities in
+                India.</p>
+              <div class="banner-stats">
+                <div class="stat"><span class="stat-num">500+</span><span class="stat-label">Restaurants</span></div>
+                <div class="stat"><span class="stat-num">7</span><span class="stat-label">Cities</span></div>
+                <div class="stat"><span class="stat-num">10K+</span><span class="stat-label">Dishes</span></div>
+                <div class="stat"><span class="stat-num">30min</span><span class="stat-label">Avg Delivery</span></div>
+              </div>
+            </div>
+            <div class="banner-visual">
+              <div class="float-card fc-1">🍕</div>
+              <div class="float-card fc-2">🍔</div>
+              <div class="float-card fc-3">🍜</div>
+              <div class="float-card fc-4">🧁</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ────────── RESTAURANT DETAIL PAGE ────────── -->
+    <section class="page page-restaurant" id="page-restaurant">
+      <div class="restaurant-hero" id="restaurant-hero">
+        <div class="restaurant-hero-overlay"></div>
+        <div class="restaurant-hero-content">
+          <div class="restaurant-hero-info" id="restaurant-hero-info"></div>
+        </div>
+      </div>
+
+      <div class="container restaurant-body">
+        <div class="menu-controls">
+          <div class="menu-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+            <input type="text" id="menu-search" placeholder="Search within menu…" autocomplete="off" />
+          </div>
+          <label class="veg-toggle">
+            <input type="checkbox" id="menu-veg-toggle" />
+            <span class="veg-dot"></span>
+            Veg Only
+          </label>
+        </div>
+        <div class="menu-layout">
+          <aside class="menu-sidebar" id="menu-sidebar"></aside>
+          <div class="menu-items-container" id="menu-items-container"></div>
+        </div>
+
+        <!-- Restaurant Location Info -->
+        <div class="restaurant-location-info-bar"
+          style="border-radius: var(--radius-md); margin-top: 32px; border: 1px solid var(--border-subtle);">
+          <div class="rli-item">
+            <span class="rli-label">Address</span>
+            <span class="rli-val" id="detail-restaurant-address">—</span>
+          </div>
+          <div class="rli-item">
+            <span class="rli-label">Landmark</span>
+            <span class="rli-val" id="detail-restaurant-landmark">—</span>
+          </div>
+          <div class="rli-item">
+            <span class="rli-label">Delivery Zone</span>
+            <span class="rli-val" id="detail-restaurant-delivery-time">Estimated 25-35 mins</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ────────── PAYMENT & CHECKOUT PAGE ────────── -->
+    <section class="page page-payment" id="page-payment">
+      <div class="container payment-container">
+        <div class="payment-topbar">
+          <button type="button" class="payment-back-btn" id="payment-back-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+            Back
+          </button>
+          <div class="payment-secure-badge">
+            <span>🔒</span> 100% Safe &amp; Secure Payment
+          </div>
+        </div>
+
+        <!-- Checkout & Payment Selection View -->
+        <div id="payment-checkout-view">
+          <div class="payment-header">
+            <h1 class="payment-title">Checkout &amp; Payment</h1>
+            <p class="payment-subtitle">Complete your delivery details and choose your preferred payment method</p>
+          </div>
+
+          <div class="payment-alert" id="payment-alert" style="display: none;"></div>
+
+          <div class="payment-grid">
+            <!-- Left Column: Delivery + Payment Methods -->
+            <div class="payment-left">
+              <!-- Step 1: Delivery Details -->
+              <div class="payment-card">
+                <div class="payment-card-header">
+                  <span class="payment-step-num">1</span>
+                  <div>
+                    <h2 class="payment-card-title">Delivery Details</h2>
+                    <p class="payment-card-sub">Where should we deliver your order?</p>
+                  </div>
+                </div>
+
+                <div class="payment-form-grid">
+                  <div class="form-group">
+                    <label class="form-label" for="pay-customer-name">Full Name *</label>
+                    <input type="text" class="form-input" id="pay-customer-name" placeholder="Enter your full name" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="pay-customer-phone">10-Digit Mobile Number *</label>
+                    <input type="tel" class="form-input" id="pay-customer-phone" placeholder="9876543210" inputmode="numeric" maxlength="10" minlength="10" pattern="\d{10}" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" required />
+                  </div>
+                </div>
+
+                <div class="payment-form-grid payment-address-grid" style="margin-top: 14px;">
+                  <div class="form-group">
+                    <label class="form-label" for="pay-address">Complete Delivery Address *</label>
+                    <input type="text" class="form-input" id="pay-address" placeholder="House / Flat No., Building, Street, Area" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="pay-pincode">PIN Code (6 digits) *</label>
+                    <input type="tel" class="form-input" id="pay-pincode" placeholder="e.g. 110001" inputmode="numeric" maxlength="6" minlength="6" pattern="\d{6}" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" required />
+                    <small class="form-hint" id="pay-pincode-hint">Enter 6-digit delivery PIN code</small>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 14px;">
+                  <label class="form-label" for="pay-instructions">Cooking / Delivery Instructions (Optional)</label>
+                  <input type="text" class="form-input" id="pay-instructions" placeholder="e.g. Ring the bell, leave at doorstep, less spicy…" />
+                </div>
+              </div>
+
+              <!-- Step 2: Payment Methods -->
+              <div class="payment-card">
+                <div class="payment-card-header">
+                  <span class="payment-step-num">2</span>
+                  <div>
+                    <h2 class="payment-card-title">Select Payment Method</h2>
+                    <p class="payment-card-sub">All online transactions are encrypted and instant</p>
+                  </div>
+                </div>
+
+                <div class="payment-methods-list" id="payment-methods-list">
+                  <!-- Option 1: UPI -->
+                  <div class="pm-option active" data-method="UPI">
+                    <div class="pm-option-header">
+                      <div class="pm-radio"></div>
+                      <span class="pm-icon">📱</span>
+                      <div class="pm-meta">
+                        <div class="pm-name">UPI <span class="pm-tag recommended">INSTANT</span></div>
+                        <div class="pm-desc">Google Pay, PhonePe, Paytm, BHIM UPI</div>
+                      </div>
+                    </div>
+                    <div class="pm-body" id="pm-body-UPI">
+                      <div class="pm-upi-apps">
+                        <button type="button" class="upi-app-chip active" data-upi-app="@okicici">GPay</button>
+                        <button type="button" class="upi-app-chip" data-upi-app="@ybl">PhonePe</button>
+                        <button type="button" class="upi-app-chip" data-upi-app="@paytm">Paytm</button>
+                        <button type="button" class="upi-app-chip" data-upi-app="@upi">BHIM UPI</button>
+                      </div>
+                      <div class="pm-upi-input-row">
+                        <input type="text" class="form-input" id="pay-upi-id" placeholder="Enter UPI ID (e.g. rahul@okicici)" />
+                        <button type="button" class="pm-verify-btn" id="pay-verify-upi-btn">Verify</button>
+                      </div>
+                      <small class="form-hint" id="pay-upi-hint">Enter your UPI ID or pick an app suffix above</small>
+                    </div>
+                  </div>
+
+                  <!-- Option 2: Credit / Debit Card -->
+                  <div class="pm-option" data-method="CARD">
+                    <div class="pm-option-header">
+                      <div class="pm-radio"></div>
+                      <span class="pm-icon">💳</span>
+                      <div class="pm-meta">
+                        <div class="pm-name">Credit / Debit Card</div>
+                        <div class="pm-desc">Visa, Mastercard, RuPay, American Express</div>
+                      </div>
+                    </div>
+                    <div class="pm-body" id="pm-body-CARD" style="display: none;">
+                      <div class="form-group">
+                        <label class="form-label" for="pay-card-number">Card Number</label>
+                        <div style="position: relative;">
+                          <input type="text" class="form-input" id="pay-card-number" placeholder="4532 1234 5678 9012" inputmode="numeric" maxlength="19" style="width: 100%; padding-right: 76px;" />
+                          <span class="card-brand-badge" id="pay-card-brand">CARD</span>
+                        </div>
+                      </div>
+                      <div class="form-group" style="margin-top: 12px;">
+                        <label class="form-label" for="pay-card-name">Cardholder Name</label>
+                        <input type="text" class="form-input" id="pay-card-name" placeholder="Name on card" />
+                      </div>
+                      <div class="payment-form-grid" style="margin-top: 12px;">
+                        <div class="form-group">
+                          <label class="form-label" for="pay-card-expiry">Valid Thru (MM/YY)</label>
+                          <input type="text" class="form-input" id="pay-card-expiry" placeholder="08/29" inputmode="numeric" maxlength="5" />
+                        </div>
+                        <div class="form-group">
+                          <label class="form-label" for="pay-card-cvv">CVV</label>
+                          <input type="password" class="form-input" id="pay-card-cvv" placeholder="•••" inputmode="numeric" maxlength="3" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Option 3: Net Banking -->
+                  <div class="pm-option" data-method="NETBANKING">
+                    <div class="pm-option-header">
+                      <div class="pm-radio"></div>
+                      <span class="pm-icon">🏦</span>
+                      <div class="pm-meta">
+                        <div class="pm-name">Net Banking</div>
+                        <div class="pm-desc">Pay directly from your Indian bank account</div>
+                      </div>
+                    </div>
+                    <div class="pm-body" id="pm-body-NETBANKING" style="display: none;">
+                      <div class="pm-bank-grid">
+                        <button type="button" class="bank-chip active" data-bank="HDFC Bank">HDFC Bank</button>
+                        <button type="button" class="bank-chip" data-bank="ICICI Bank">ICICI Bank</button>
+                        <button type="button" class="bank-chip" data-bank="State Bank of India">SBI</button>
+                        <button type="button" class="bank-chip" data-bank="Axis Bank">Axis Bank</button>
+                        <button type="button" class="bank-chip" data-bank="Kotak Mahindra Bank">Kotak</button>
+                        <button type="button" class="bank-chip" data-bank="Punjab National Bank">PNB</button>
+                      </div>
+                      <div class="form-group" style="margin-top: 10px;">
+                        <label class="form-label" for="pay-bank-select">Selected Bank</label>
+                        <select class="form-input" id="pay-bank-select">
+                          <option value="HDFC Bank">HDFC Bank</option>
+                          <option value="ICICI Bank">ICICI Bank</option>
+                          <option value="State Bank of India">State Bank of India (SBI)</option>
+                          <option value="Axis Bank">Axis Bank</option>
+                          <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+                          <option value="Punjab National Bank">Punjab National Bank (PNB)</option>
+                          <option value="Yes Bank">Yes Bank</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Option 4: Cash on Delivery -->
+                  <div class="pm-option" data-method="COD">
+                    <div class="pm-option-header">
+                      <div class="pm-radio"></div>
+                      <span class="pm-icon">💵</span>
+                      <div class="pm-meta">
+                        <div class="pm-name">Cash on Delivery (COD)</div>
+                        <div class="pm-desc">Pay with cash or QR scan when food arrives</div>
+                      </div>
+                    </div>
+                    <div class="pm-body" id="pm-body-COD" style="display: none;">
+                      <div class="pm-cod-note">
+                        <span>🛵</span>
+                        <span>Pay your delivery partner via cash or UPI QR at your doorstep. Please keep exact change handy for contactless delivery.</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Sticky Order Summary -->
+            <div class="payment-right">
+              <div class="payment-summary-card">
+                <div class="ps-rest-header">
+                  <div>
+                    <div class="ps-ordering-label">ORDERING FROM</div>
+                    <h3 class="ps-rest-name" id="pay-restaurant-name">Restaurant</h3>
+                  </div>
+                  <button type="button" class="ps-edit-cart-btn" id="pay-edit-cart-btn">Edit Cart</button>
+                </div>
+
+                <div class="ps-items-list" id="pay-items-list"></div>
+
+                <!-- Promo Code Section -->
+                <div class="ps-promo-box">
+                  <div class="ps-promo-row">
+                    <input type="text" class="form-input" id="pay-promo-input" placeholder="Enter promo code (e.g. KHAANA50)" />
+                    <button type="button" class="ps-promo-apply-btn" id="pay-apply-promo-btn">Apply</button>
+                  </div>
+                  <div class="ps-promo-chips">
+                    <button type="button" class="promo-chip" data-code="KHAANA50">🏷️ KHAANA50 (₹50 OFF)</button>
+                    <button type="button" class="promo-chip" data-code="WELCOME100">🎁 WELCOME100 (₹100 OFF)</button>
+                    <button type="button" class="promo-chip" data-code="FREEDEL">🛵 FREEDEL</button>
+                  </div>
+                  <small class="form-hint" id="pay-promo-msg"></small>
+                </div>
+
+                <!-- Bill Breakdown -->
+                <div class="ps-bill-details" id="pay-bill-details"></div>
+
+                <button type="button" class="pay-now-btn" id="pay-now-btn">
+                  Pay ₹0 via UPI →
+                </button>
+                <div class="ps-guarantee-line">
+                  <span>🛡️</span> 100% On-Time Delivery &amp; Hygiene Guarantee
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Order Confirmed & Payment Receipt View -->
+        <div id="payment-success-view" style="display: none;">
+          <div class="receipt-card">
+            <div class="receipt-check">✓</div>
+            <h2 class="receipt-title" id="receipt-title">Payment Successful &amp; Order Confirmed!</h2>
+            <p class="receipt-subtitle" id="receipt-subtitle">Your kitchen is preparing your delicious meal right now.</p>
+
+            <div class="receipt-meta-grid" id="receipt-meta-grid"></div>
+
+            <div class="receipt-items-box">
+              <h4>Order Summary</h4>
+              <div id="receipt-items-list"></div>
+              <div class="receipt-total-row" id="receipt-total-row"></div>
+            </div>
+
+            <div class="receipt-actions">
+              <button type="button" class="auth-submit-btn" id="receipt-track-btn" style="margin-top: 0; padding: 13px 28px;">
+                📍 Track Live Order
+              </button>
+              <button type="button" class="auth-demo-btn" id="receipt-home-btn" style="padding: 13px 24px;">
+                🍽️ Order More Food
+              </button>
+              <button type="button" class="auth-demo-btn" id="receipt-print-btn" style="padding: 13px 24px;">
+                🧾 Print Receipt
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ────────── MY ORDERS & LIVE TRACKING PAGE ────────── -->
+    <section class="page page-orders" id="page-orders">
+      <div class="container orders-container">
+        <div class="orders-header-bar">
+          <div>
+            <div class="orders-eyebrow">
+              <span class="orders-live-dot"></span>
+              LIVE ORDER TRACKING
+            </div>
+            <h1 class="orders-title">My Orders</h1>
+            <p class="orders-subtitle">Track active deliveries in real time or reorder past meals in one click</p>
+          </div>
+          <div class="orders-header-actions">
+            <form class="orders-track-form" id="track-order-form">
+              <input type="text" class="form-input" id="track-order-id-input" placeholder="Track by Order ID (e.g. KH-...)" aria-label="Order ID" />
+              <button type="submit" class="orders-track-btn" id="track-order-id-btn">Track</button>
+            </form>
+            <button type="button" class="orders-refresh-btn" id="orders-refresh-btn" title="Refresh live order status">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="orders-filter-row">
+          <div class="orders-filter-tabs" id="orders-filter-tabs">
+            <button type="button" class="orders-filter-tab active" data-order-filter="all" id="orders-tab-all">All Orders <span class="tab-count" id="orders-count-all">0</span></button>
+            <button type="button" class="orders-filter-tab" data-order-filter="active" id="orders-tab-active">Active <span class="tab-count" id="orders-count-active">0</span></button>
+            <button type="button" class="orders-filter-tab" data-order-filter="past" id="orders-tab-past">Completed <span class="tab-count" id="orders-count-past">0</span></button>
+          </div>
+          <div class="orders-sync-meta" id="orders-sync-meta">Auto-syncing live status</div>
+        </div>
+
+        <div class="orders-auth-banner" id="orders-auth-banner" style="display: none;">
+          <div>
+            <strong>Sign in to view your saved account order history</strong>
+            <span>Currently showing orders tracked on this device. Sign in to sync orders across devices.</span>
+          </div>
+          <button type="button" class="auth-submit-btn" id="orders-signin-cta" style="margin-top:0; padding: 10px 20px; font-size: 13.5px;">Sign In</button>
+        </div>
+
+        <div id="orders-loading" class="orders-loading" style="display: none;">
+          <div class="skeleton-card" style="height: 180px;"></div>
+          <div class="skeleton-card" style="height: 180px;"></div>
+        </div>
+
+        <div class="orders-empty" id="orders-empty" style="display: none;">
+          <div class="orders-empty-icon">📦</div>
+          <h3>No orders found</h3>
+          <p id="orders-empty-desc">Looks like you haven't placed an order yet. Explore delicious restaurants near you!</p>
+          <button type="button" class="auth-submit-btn" id="orders-browse-btn" style="margin-top: 12px; padding: 12px 26px;">
+            🍽️ Explore Restaurants
+          </button>
+        </div>
+
+        <div class="my-orders-list" id="my-orders-list"></div>
+      </div>
+    </section>
+
+
+    <!-- ────────── CUSTOMER PROFILE VIEW PAGE ────────── -->
+    <section class="page page-profile" id="page-profile">
+      <div class="container profile-container">
+        <div class="profile-hero-card">
+          <div class="profile-hero-left">
+            <div class="profile-avatar-lg" id="profile-avatar-lg">U</div>
+            <div class="profile-hero-meta">
+              <div class="profile-badge-row">
+                <span class="profile-role-badge" id="profile-role-badge">CUSTOMER</span>
+                <span class="profile-status-pill" id="profile-status-pill">● Active Account</span>
+              </div>
+              <h1 class="profile-hero-name" id="profile-hero-name">Customer Name</h1>
+              <div class="profile-hero-sub">
+                <span id="profile-hero-email">customer@gmail.com</span>
+                <span>•</span>
+                <span id="profile-hero-phone">+91 9876543210</span>
+              </div>
+              <div class="profile-hero-dates">
+                <span>Member since: <strong id="profile-member-since">—</strong></span>
+                <span>•</span>
+                <span>Last login: <strong id="profile-last-login">—</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="profile-hero-actions">
+            <button type="button" class="profile-action-btn primary" id="profile-view-orders-btn">
+              📦 My Orders
+            </button>
+            <button type="button" class="profile-action-btn" id="profile-browse-btn">
+              🍽️ Explore Food
+            </button>
+            <button type="button" class="profile-action-btn danger" id="profile-signout-btn">
+              🚪 Sign Out
+            </button>
+          </div>
+        </div>
+
+        <div class="profile-stats-grid">
+          <div class="profile-stat-card">
+            <span class="profile-stat-icon">📦</span>
+            <div>
+              <div class="profile-stat-val" id="profile-stat-orders">0</div>
+              <div class="profile-stat-lbl">Total Orders</div>
+            </div>
+          </div>
+          <div class="profile-stat-card">
+            <span class="profile-stat-icon">🛵</span>
+            <div>
+              <div class="profile-stat-val" id="profile-stat-active-orders">0</div>
+              <div class="profile-stat-lbl">Active Deliveries</div>
+            </div>
+          </div>
+          <div class="profile-stat-card">
+            <span class="profile-stat-icon">🛒</span>
+            <div>
+              <div class="profile-stat-val" id="profile-stat-cart">0</div>
+              <div class="profile-stat-lbl">Items in Cart</div>
+            </div>
+          </div>
+          <div class="profile-stat-card">
+            <span class="profile-stat-icon">📍</span>
+            <div>
+              <div class="profile-stat-val" id="profile-stat-addresses">0</div>
+              <div class="profile-stat-lbl">Saved Addresses</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gold VIP Membership Card (Customer View Only) -->
+        <div class="profile-gold-card" id="profile-gold-card" style="display: none;">
+          <div class="pg-left">
+            <div class="pg-icon-wrap">👑</div>
+            <div class="pg-meta">
+              <div class="pg-badge-row">
+                <span class="pg-status-badge" id="profile-gold-status-badge">₹199 / 6 MONTHS</span>
+                <span class="pg-plan-badge" id="profile-gold-plan-badge">KhaanaGold VIP Membership</span>
+              </div>
+              <h3 class="pg-title" id="profile-gold-title">KhaanaGold VIP — ₹199 for 6 Months</h3>
+              <p class="pg-desc" id="profile-gold-desc">Enjoy 6 months of Unlimited Free Delivery on orders above ₹149, VIP Kitchen Priority, and up to 30% extra discounts across 500+ restaurants.</p>
+              <div class="pg-perks-row">
+                <span class="pg-perk-tag">🚀 Free Delivery</span>
+                <span class="pg-perk-tag">⚡ 10m Faster Kitchen Priority</span>
+                <span class="pg-perk-tag">🎁 Extra 30% Off</span>
+                <span class="pg-perk-tag">🛡️ ₹100 On-Time Cashback</span>
+              </div>
+            </div>
+          </div>
+          <div class="pg-right">
+            <div class="pg-price-box">
+              <div class="pg-price-main" id="profile-gold-price-main">₹199</div>
+              <div class="pg-price-sub" id="profile-gold-price-sub">for 6 months (₹33/mo)</div>
+            </div>
+            <button type="button" class="pg-action-btn" id="profile-gold-action-btn">
+              👑 Upgrade to Gold (₹199)
+            </button>
+          </div>
+        </div>
+
+        <div class="profile-grid">
+          <!-- Left Card: Personal Information -->
+          <div class="profile-section-card">
+            <div class="profile-card-header">
+              <div>
+                <h2 class="profile-card-title">Personal Information</h2>
+                <p class="profile-card-sub">Your registered KhaanaHub account &amp; contact details</p>
+              </div>
+              <button type="button" class="profile-edit-toggle-btn" id="profile-edit-toggle-btn">
+                ✏️ Edit Profile
+              </button>
+            </div>
+
+            <div class="profile-info-list" id="profile-info-view">
+              <div class="profile-info-row">
+                <span class="profile-info-label">Full Name</span>
+                <span class="profile-info-value" id="profile-info-name">—</span>
+              </div>
+              <div class="profile-info-row">
+                <span class="profile-info-label">Email Address</span>
+                <span class="profile-info-value" id="profile-info-email">—</span>
+              </div>
+              <div class="profile-info-row">
+                <span class="profile-info-label">Mobile Number</span>
+                <span class="profile-info-value" id="profile-info-phone">—</span>
+              </div>
+              <div class="profile-info-row">
+                <span class="profile-info-label">Account Type</span>
+                <span class="profile-info-value" id="profile-info-role">Customer</span>
+              </div>
+              <div class="profile-info-row">
+                <span class="profile-info-label">Preferred City</span>
+                <span class="profile-info-value" id="profile-info-city">Delhi NCR</span>
+              </div>
+              <div class="profile-info-row">
+                <span class="profile-info-label">Account ID</span>
+                <span class="profile-info-value mono" id="profile-info-id">—</span>
+              </div>
+            </div>
+
+            <form class="profile-edit-form" id="profile-edit-form" style="display: none;">
+              <div class="form-group">
+                <label class="form-label" for="profile-edit-name">Full Name *</label>
+                <input type="text" class="form-input" id="profile-edit-name" minlength="2" maxlength="100" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profile-edit-phone">10-Digit Mobile Number *</label>
+                <input type="tel" class="form-input" id="profile-edit-phone" inputmode="numeric" maxlength="10"
+                  minlength="10" pattern="\d{10}" placeholder="10-digit mobile number" required />
+                <small class="form-hint" id="profile-edit-phone-hint">Enter 10-digit mobile number</small>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="profile-edit-email-ro">Email Address (Verified)</label>
+                <input type="email" class="form-input" id="profile-edit-email-ro" disabled />
+              </div>
+              <div class="profile-form-actions">
+                <button type="button" class="profile-action-btn" id="profile-edit-cancel-btn">Cancel</button>
+                <button type="submit" class="auth-submit-btn" id="profile-edit-save-btn"
+                  style="margin-top: 0; padding: 10px 22px;">Save Changes</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Right Card: Saved Delivery Addresses -->
+          <div class="profile-section-card">
+            <div class="profile-card-header">
+              <div>
+                <h2 class="profile-card-title">Saved Delivery Addresses</h2>
+                <p class="profile-card-sub">Manage addresses with 6-digit PIN code for faster checkout</p>
+              </div>
+              <button type="button" class="profile-edit-toggle-btn" id="profile-add-addr-toggle-btn">
+                ➕ Add Address
+              </button>
+            </div>
+
+            <form class="profile-address-form" id="profile-add-address-form" style="display: none;">
+              <div class="profile-addr-form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="addr-label">Address Label</label>
+                  <select class="form-input" id="addr-label">
+                    <option value="Home">🏠 Home</option>
+                    <option value="Work">🏢 Work</option>
+                    <option value="Other">📍 Other</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="addr-pincode">6-Digit PIN Code *</label>
+                  <input type="tel" class="form-input" id="addr-pincode" inputmode="numeric" maxlength="6"
+                    minlength="6" pattern="\d{6}" placeholder="e.g. 110001" required />
+                  <small class="form-hint" id="addr-pincode-hint">Enter 6-digit delivery PIN code</small>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="addr-street">Flat / House No., Building, Street *</label>
+                <input type="text" class="form-input" id="addr-street" placeholder="e.g. Flat 402, Sunshine Heights, MG Road" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="addr-landmark">Landmark (Optional)</label>
+                <input type="text" class="form-input" id="addr-landmark" placeholder="e.g. Near Metro Gate 2" />
+              </div>
+              <div class="profile-addr-form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="addr-city">City *</label>
+                  <input type="text" class="form-input" id="addr-city" placeholder="e.g. Delhi NCR" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="addr-state">State *</label>
+                  <input type="text" class="form-input" id="addr-state" placeholder="e.g. Delhi" required />
+                </div>
+              </div>
+              <label class="profile-checkbox-row">
+                <input type="checkbox" id="addr-is-default" checked />
+                <span>Set as my default delivery address</span>
+              </label>
+              <div class="profile-form-actions">
+                <button type="button" class="profile-action-btn" id="profile-add-addr-cancel-btn">Cancel</button>
+                <button type="submit" class="auth-submit-btn" id="profile-add-addr-save-btn"
+                  style="margin-top: 0; padding: 10px 22px;">Save Address</button>
+              </div>
+            </form>
+
+            <div class="profile-addresses-list" id="profile-addresses-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ────────── CART DRAWER ────────── -->
+    <div class="cart-overlay" id="cart-overlay"></div>
+    <aside class="cart-drawer" id="cart-drawer">
+      <div class="cart-header">
+        <h2>Your Cart</h2>
+        <button class="cart-close" id="cart-close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="cart-restaurant-name" id="cart-restaurant-name"></div>
+      <div class="cart-items" id="cart-items"></div>
+      <div class="cart-footer" id="cart-footer">
+        <div class="cart-pricing" id="cart-pricing"></div>
+        <button class="checkout-btn" id="checkout-btn">Proceed to Payment →</button>
+      </div>
+      <div class="cart-empty" id="cart-empty">
+        <div class="cart-empty-icon">🛒</div>
+        <h3>Your cart is empty</h3>
+        <p>Add items from a restaurant to start an order</p>
+      </div>
+    </aside>
+
+  </main>
+
+
+  <!-- ═══════════════════════ FOOTER ═══════════════════════ -->
+  <footer class="footer" id="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <span class="logo-icon">🍽️</span>
+          <span class="logo-text">Khaana<span class="logo-accent">Hub</span></span>
+          <p class="footer-tagline">Delivering happiness, one meal at a time.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Company</h4>
+          <a href="#">About Us</a>
+          <a href="#">Careers</a>
+          <a href="#">Blog</a>
+        </div>
+        <div class="footer-col">
+          <h4>Support</h4>
+          <a href="#">Help Centre</a>
+          <a href="#">Partner with Us</a>
+          <a href="#">Ride with Us</a>
+        </div>
+        <div class="footer-col">
+          <h4>Legal</h4>
+          <a href="#">Terms & Conditions</a>
+          <a href="#">Privacy Policy</a>
+          <a href="#">Cookie Policy</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 KhaanaHub. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- ═══════════════════════ AUTH MODAL ═══════════════════════ -->
+  <div class="auth-overlay" id="auth-overlay"></div>
+  <div class="auth-modal" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="auth-header">
+      <div class="auth-brand">
+        <span class="logo-icon">🍽️</span>
+        <span class="logo-text" id="auth-modal-title">Khaana<span class="logo-accent">Hub</span></span>
+      </div>
+      <button class="auth-close" id="auth-close" aria-label="Close modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" type="button" data-tab="login">Sign In</button>
+      <button class="auth-tab" id="tab-signup" type="button" data-tab="signup">Create Account</button>
+    </div>
+
+    <div class="auth-alert" id="auth-alert"></div>
+
+    <!-- Login Form -->
+    <form class="auth-form" id="login-form">
+      <div class="form-group">
+        <label class="form-label" for="login-email">Email Address</label>
+        <input type="email" class="form-input" id="login-email" placeholder="user@gmail.com"
+          pattern="([a-zA-Z0-9._%+\-]+@[gG][mM][aA][iI][lL]\.[cC][oO][mM]|user@khaanahub\.com|admin@khaanahub\.com)"
+          title="Email must end with @gmail.com (e.g. rahul@gmail.com)" required autocomplete="email" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="login-password">Password</label>
+        <input type="password" class="form-input" id="login-password" placeholder="••••••••" required
+          autocomplete="current-password" />
+      </div>
+      <button type="submit" class="auth-submit-btn" id="login-submit-btn">Sign In to KhaanaHub</button>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;">
+        <button type="button" class="auth-demo-btn" id="demo-login-btn"
+          style="margin-top: 0; padding: 10px 8px; font-size: 12px; justify-content: center;">
+          <span>⚡</span> User (Demo)
+        </button>
+        <button type="button" class="auth-demo-btn auth-admin-demo-btn" id="admin-login-btn"
+          style="margin-top: 0; padding: 10px 8px; font-size: 12px; justify-content: center; background: rgba(99, 102, 241, 0.08); border-color: rgba(99, 102, 241, 0.35); color: #4f46e5; font-weight: 700;">
+          <span>🛡️</span> Admin (Login)
+        </button>
+      </div>
+    </form>
+
+    <!-- Signup Form -->
+    <form class="auth-form" id="signup-form" style="display: none;">
+      <div class="form-group">
+        <label class="form-label" for="signup-name">Full Name</label>
+        <input type="text" class="form-input" id="signup-name" placeholder="User's Name" required autocomplete="name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="signup-email">Email Address</label>
+        <input type="email" class="form-input" id="signup-email" placeholder="user@gmail.com"
+          pattern="[a-zA-Z0-9._%+\-]+@[gG][mM][aA][iI][lL]\.[cC][oO][mM]"
+          title="Email must end with @gmail.com (e.g. rahul@gmail.com)" required autocomplete="email" />
+        <small class="form-hint" id="signup-email-hint">Only @gmail.com email addresses are accepted</small>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="signup-role">Account Type</label>
+        <select class="form-input" id="signup-role" style="padding: 10px 14px; cursor: pointer;">
+          <option value="customer">Customer (Order Food)</option>
+          <option value="admin">Platform Admin (Full Access)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="signup-phone">Phone Number (10 digits)</label>
+        <input type="tel" class="form-input" id="signup-phone" placeholder="+91-XXXXXXXXXX" inputmode="numeric"
+          maxlength="10" minlength="10" pattern="\d{10}" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)"
+          title="Mobile number must be exactly 10 digits" required autocomplete="tel-national" />
+        <small class="form-hint" id="signup-phone-hint">Enter 10-digit mobile number (0/10 digits)</small>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="signup-password">Password (min 6 chars)</label>
+        <input type="password" class="form-input" id="signup-password" placeholder="Create strong password" required
+          minlength="6" autocomplete="new-password" />
+      </div>
+      <button type="submit" class="auth-submit-btn" id="signup-submit-btn">Create Account</button>
+    </form>
+  </div>
+
+  <!-- ═══════════════════════ GOLD VIP MODAL ═══════════════════════ -->
+  <div class="auth-overlay" id="gold-modal-overlay"></div>
+  <div class="auth-modal gold-vip-modal" id="gold-modal" role="dialog" aria-modal="true"
+    aria-labelledby="gold-modal-title">
+    <div class="auth-header">
+      <div class="auth-brand">
+        <span class="logo-icon">👑</span>
+        <span class="logo-text" id="gold-modal-title">Khaana<span style="color:#d97706;">Gold</span> VIP</span>
+      </div>
+      <button class="auth-close" id="gold-modal-close" aria-label="Close modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <!-- STEP 1: BENEFITS & PRICING -->
+    <div id="gold-step-benefits" style="padding: 24px 28px;">
+      <div class="gold-perk-card"
+        style="background: linear-gradient(135deg, rgba(255,193,7,0.15), rgba(255,152,0,0.18)); border: 1.5px solid rgba(245,158,11,0.45); border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 20px;">
+        <div style="font-size: 34px; margin-bottom: 6px;">👑</div>
+        <div style="display: inline-block; background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 12px; border-radius: 999px; letter-spacing: 0.5px; margin-bottom: 8px; text-transform: uppercase;">
+          Special Offer • 6 Months VIP Pass
+        </div>
+        <h3 style="font-family: var(--font-display); font-size: 22px; color: var(--text-primary); margin-bottom: 6px;">
+          ₹199 for 6 Months
+        </h3>
+        <p style="color: var(--text-secondary); font-size: 13.5px; line-height: 1.5;">
+          Just ₹33/month! Join 1M+ smart foodies enjoying unlimited zero delivery fees and VIP kitchen priority nationwide.
+        </p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px;">
+        <div style="display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: var(--text-primary);">
+          <span style="font-size: 18px;">🚀</span>
+          <span><strong>100% Free Doorstep Delivery</strong> on all orders above ₹149 for 6 months</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: var(--text-primary);">
+          <span style="font-size: 18px;">⚡</span>
+          <span><strong>VIP Kitchen Priority</strong> — food prepared &amp; dispatched 10 mins faster</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: var(--text-primary);">
+          <span style="font-size: 18px;">🎁</span>
+          <span><strong>Up to 30% Extra Discounts</strong> at 500+ top partner restaurants</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: var(--text-primary);">
+          <span style="font-size: 18px;">🛡️</span>
+          <span><strong>On-Time Guarantee</strong> or instant ₹100 cashback in wallet</span>
+        </div>
+      </div>
+      <button class="auth-submit-btn" id="claim-gold-btn" type="button"
+        style="width: 100%; background: linear-gradient(135deg, #f59e0b, #d97706); font-weight: 700; font-size: 15px; border-radius: 999px;">
+        💳 Proceed to Pay ₹199 →
+      </button>
+    </div>
+
+    <!-- STEP 2: COMPLETE PAYMENT (₹199) -->
+    <div id="gold-step-payment" style="display: none; padding: 20px 24px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+        <button type="button" id="gold-back-to-benefits-btn" class="gold-back-btn">
+          ← Back
+        </button>
+        <div class="gold-step-badge">Step 2: Pay ₹199</div>
+      </div>
+
+      <!-- Plan Summary Card -->
+      <div class="gold-pay-summary-box">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div class="gold-pay-icon">👑</div>
+          <div>
+            <div style="font-weight: 800; font-size: 14px; color: var(--text-primary);">KhaanaGold VIP (6 Months)</div>
+            <div style="font-size: 12px; color: var(--text-muted);">Unlimited Free Delivery + VIP Priority</div>
+          </div>
+        </div>
+        <div style="font-size: 22px; font-weight: 900; color: #b45309; font-family: var(--font-display);">₹199</div>
+      </div>
+
+      <!-- Method Selector Tabs -->
+      <div style="font-size: 12.5px; font-weight: 700; color: var(--text-secondary); margin: 16px 0 8px 0; display: flex; justify-content: space-between; align-items: center;">
+        <span>Select Payment Mode</span>
+        <span style="font-size: 11px; color: #059669; font-weight: 700;">🔒 256-Bit SSL Secured</span>
+      </div>
+
+      <div class="gold-pm-tabs">
+        <button type="button" class="gold-pm-tab active" data-gold-pm="UPI">
+          <span>📱</span> UPI
+        </button>
+        <button type="button" class="gold-pm-tab" data-gold-pm="CARD">
+          <span>💳</span> Card
+        </button>
+        <button type="button" class="gold-pm-tab" data-gold-pm="NETBANKING">
+          <span>🏦</span> Net Banking
+        </button>
+      </div>
+
+      <!-- UPI Form -->
+      <div class="gold-pm-form active" id="gold-form-UPI">
+        <div class="gold-upi-chips">
+          <button type="button" class="gold-upi-chip" data-app="@okicici">Google Pay</button>
+          <button type="button" class="gold-upi-chip" data-app="@ybl">PhonePe</button>
+          <button type="button" class="gold-upi-chip" data-app="@paytm">Paytm</button>
+          <button type="button" class="gold-upi-chip" data-app="@upi">BHIM</button>
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+          <label class="form-label" for="gold-upi-id">UPI ID / VPA</label>
+          <input type="text" class="form-input" id="gold-upi-id" placeholder="Enter your UPI ID (e.g. rahul@okaxis, mobile@ybl)" value="" autocomplete="off" />
+          <small class="form-hint" id="gold-upi-hint">Enter your personal UPI ID (Google Pay, PhonePe, Paytm, BHIM)</small>
+        </div>
+      </div>
+
+      <!-- Card Form -->
+      <div class="gold-pm-form" id="gold-form-CARD" style="display: none;">
+        <div class="form-group">
+          <label class="form-label" for="gold-card-num">Card Number</label>
+          <input type="text" class="form-input" id="gold-card-num" placeholder="Enter 16-digit card number" maxlength="19" value="" autocomplete="off" />
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+          <label class="form-label" for="gold-card-name">Cardholder Name</label>
+          <input type="text" class="form-input" id="gold-card-name" placeholder="Name as on card" value="" autocomplete="off" />
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+          <div class="form-group">
+            <label class="form-label" for="gold-card-exp">Expiry (MM/YY)</label>
+            <input type="text" class="form-input" id="gold-card-exp" placeholder="MM/YY" maxlength="5" value="" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="gold-card-cvv">CVV</label>
+            <input type="password" class="form-input" id="gold-card-cvv" placeholder="•••" maxlength="3" value="" autocomplete="off" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Net Banking Form -->
+      <div class="gold-pm-form" id="gold-form-NETBANKING" style="display: none;">
+        <div class="gold-bank-grid">
+          <button type="button" class="gold-bank-chip" data-bank="HDFC Bank">HDFC</button>
+          <button type="button" class="gold-bank-chip" data-bank="ICICI Bank">ICICI</button>
+          <button type="button" class="gold-bank-chip" data-bank="State Bank of India">SBI</button>
+          <button type="button" class="gold-bank-chip" data-bank="Axis Bank">Axis</button>
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+          <label class="form-label" for="gold-bank-select">Selected Bank</label>
+          <select class="form-input" id="gold-bank-select">
+            <option value="" disabled selected>-- Select your bank --</option>
+            <option value="HDFC Bank">HDFC Bank</option>
+            <option value="ICICI Bank">ICICI Bank</option>
+            <option value="State Bank of India">State Bank of India</option>
+            <option value="Axis Bank">Axis Bank</option>
+            <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+            <option value="Punjab National Bank">Punjab National Bank</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Pricing Summary -->
+      <div class="gold-bill-box">
+        <div class="gold-bill-row">
+          <span>KhaanaGold VIP (6 Months)</span>
+          <span>₹199</span>
+        </div>
+        <div class="gold-bill-row">
+          <span>Convenience / Taxes</span>
+          <span style="color: #10b981; font-weight: 700;">FREE (Included)</span>
+        </div>
+        <div class="gold-bill-row total">
+          <span>Total Amount to Pay</span>
+          <span>₹199</span>
+        </div>
+      </div>
+
+      <!-- Pay Alert -->
+      <div class="auth-alert" id="gold-pay-alert" style="display: none; margin-top: 10px;"></div>
+
+      <!-- Pay Button -->
+      <button type="button" class="auth-submit-btn" id="gold-pay-submit-btn"
+        style="width: 100%; background: linear-gradient(135deg, #f59e0b, #d97706); font-weight: 800; font-size: 15px; border-radius: 999px; margin-top: 14px;">
+        🔒 Pay ₹199 via UPI &amp; Activate VIP
+      </button>
+    </div>
+
+    <!-- STEP 3: PAYMENT SUCCESS RECEIPT -->
+    <div id="gold-step-success" style="display: none; padding: 24px 28px; text-align: center;">
+      <div style="font-size: 46px; margin-bottom: 8px;">🎉 👑</div>
+      <div style="display: inline-block; background: #d1fae5; color: #065f46; font-size: 11px; font-weight: 800; padding: 3px 12px; border-radius: 999px; letter-spacing: 0.5px; margin-bottom: 8px; text-transform: uppercase;">
+        Payment Successful • Verified ₹199
+      </div>
+      <h3 style="font-family: var(--font-display); font-size: 22px; color: var(--text-primary); margin: 0 0 6px 0;">
+        KhaanaGold VIP Activated!
+      </h3>
+      <p style="font-size: 13.5px; color: var(--text-secondary); margin: 0 0 18px 0;">
+        Your payment of ₹199 was processed successfully. 6 months of VIP perks are now live on your account!
+      </p>
+
+      <div class="gold-receipt-card">
+        <div class="grc-row">
+          <span>Amount Paid</span>
+          <strong style="color: #b45309;">₹199.00</strong>
+        </div>
+        <div class="grc-row">
+          <span>Plan</span>
+          <span>6 Months Gold VIP</span>
+        </div>
+        <div class="grc-row">
+          <span>Payment Method</span>
+          <span id="gold-success-method">UPI</span>
+        </div>
+        <div class="grc-row">
+          <span>Transaction ID</span>
+          <code id="gold-success-txnid" style="font-family: monospace; font-size: 12px; background: rgba(0,0,0,0.04); padding: 2px 6px; border-radius: 4px;">KH-GOLD-...</code>
+        </div>
+        <div class="grc-row">
+          <span>Valid Until</span>
+          <strong id="gold-success-expiry" style="color: #059669;">—</strong>
+        </div>
+        <div class="grc-row" style="border-top: 1px dashed var(--border-light); padding-top: 8px; margin-top: 6px;">
+          <span>Status</span>
+          <span style="color: #10b981; font-weight: 800;">✓ PAID &amp; ACTIVE</span>
+        </div>
+      </div>
+
+      <button type="button" class="auth-submit-btn" id="gold-success-done-btn"
+        style="width: 100%; background: linear-gradient(135deg, #10b981, #059669); font-weight: 700; font-size: 15px; border-radius: 999px; margin-top: 18px;">
+        🚀 Explore Gold Benefits
+      </button>
+    </div>
+
+    <!-- STEP 4: ALREADY AN ACTIVE VIP MEMBER -->
+    <div id="gold-step-already-active" style="display: none; padding: 24px 28px; text-align: center;">
+      <div style="font-size: 46px; margin-bottom: 8px;">👑</div>
+      <div style="display: inline-block; background: #d1fae5; color: #065f46; font-size: 11px; font-weight: 800; padding: 3px 12px; border-radius: 999px; letter-spacing: 0.5px; margin-bottom: 8px; text-transform: uppercase;">
+        Active Member
+      </div>
+      <h3 style="font-family: var(--font-display); font-size: 22px; color: var(--text-primary); margin: 0 0 6px 0;">
+        You are a KhaanaGold VIP Member
+      </h3>
+      <p style="font-size: 13.5px; color: var(--text-secondary); margin: 0 0 16px 0;" id="gold-active-exp-desc">
+        Your 6-month VIP membership is active!
+      </p>
+
+      <div class="gold-receipt-card">
+        <div class="grc-row">
+          <span>Membership</span>
+          <strong>KhaanaGold VIP (6 Months)</strong>
+        </div>
+        <div class="grc-row">
+          <span>Plan Fee</span>
+          <span>₹199 Paid</span>
+        </div>
+        <div class="grc-row">
+          <span>Valid Until</span>
+          <strong id="gold-active-expiry-val" style="color: #059669;">—</strong>
+        </div>
+        <div class="grc-row">
+          <span>Delivery Benefit</span>
+          <span style="color: #10b981; font-weight: 700;">100% Free Doorstep Delivery (&gt;₹149)</span>
+        </div>
+      </div>
+
+      <button type="button" class="auth-submit-btn" id="gold-active-close-btn"
+        style="width: 100%; background: linear-gradient(135deg, #f59e0b, #d97706); font-weight: 700; font-size: 15px; border-radius: 999px; margin-top: 18px;">
+        ✓ Membership Active
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ RESTAURANT FILTER MODAL ═══════════════════════ -->
+  <div class="auth-overlay" id="filter-modal-overlay"></div>
+  <div class="auth-modal filter-dialog-modal" id="filter-modal" role="dialog" aria-modal="true"
+    aria-labelledby="filter-modal-title">
+    <div class="auth-header">
+      <div class="auth-brand">
+        <span class="logo-icon">🎛️</span>
+        <span class="logo-text" id="filter-modal-title">Filter <span class="logo-accent">Restaurants</span></span>
+      </div>
+      <button class="auth-close" id="filter-modal-close" aria-label="Close modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="filter-modal-body">
+      <!-- Section 1: Sort Options -->
+      <div class="fm-section">
+        <div class="fm-section-title">Sort By</div>
+        <div class="fm-chip-grid">
+          <button type="button" class="fm-chip active" data-fm-sort="rating">⭐ Highest Rated</button>
+          <button type="button" class="fm-chip" data-fm-sort="delivery">⚡ Fastest Delivery</button>
+          <button type="button" class="fm-chip" data-fm-sort="costLow">💰 Cost: Low to High</button>
+          <button type="button" class="fm-chip" data-fm-sort="costHigh">💎 Cost: High to Low</button>
+        </div>
+      </div>
+
+      <!-- Section 2: Dietary Preferences -->
+      <div class="fm-section">
+        <div class="fm-section-title">Dietary Preference</div>
+        <div class="fm-chip-grid">
+          <button type="button" class="fm-chip active" data-fm-veg="all">🍽️ All Food</button>
+          <button type="button" class="fm-chip" data-fm-veg="pureVeg">🥬 Pure Veg Only</button>
+        </div>
+      </div>
+
+      <!-- Section 3: Rating Threshold -->
+      <div class="fm-section">
+        <div class="fm-section-title">Customer Rating</div>
+        <div class="fm-chip-grid">
+          <button type="button" class="fm-chip active" data-fm-rating="0">All Ratings</button>
+          <button type="button" class="fm-chip" data-fm-rating="4.0">⭐ 4.0+ Rated</button>
+          <button type="button" class="fm-chip" data-fm-rating="4.5">🌟 4.5+ Top Tier</button>
+        </div>
+      </div>
+
+      <!-- Section 4: Cost for Two -->
+      <div class="fm-section">
+        <div class="fm-section-title">Cost for Two</div>
+        <div class="fm-chip-grid">
+          <button type="button" class="fm-chip active" data-fm-cost="all">Any Price</button>
+          <button type="button" class="fm-chip" data-fm-cost="under250">Under ₹250</button>
+          <button type="button" class="fm-chip" data-fm-cost="250to500">₹250 - ₹500</button>
+          <button type="button" class="fm-chip" data-fm-cost="above500">Above ₹500</button>
+        </div>
+      </div>
+
+      <!-- Section 5: Cuisines -->
+      <div class="fm-section">
+        <div class="fm-section-title">Popular Cuisines</div>
+        <div class="fm-chip-grid fm-cuisine-grid">
+          <button type="button" class="fm-chip active" data-fm-cuisine="">All Cuisines</button>
+          <button type="button" class="fm-chip" data-fm-cuisine="Biryani">Biryani</button>
+          <button type="button" class="fm-chip" data-fm-cuisine="Pizza">Pizza</button>
+          <button type="button" class="fm-chip" data-fm-cuisine="North Indian">North Indian</button>
+          <button type="button" class="fm-chip" data-fm-cuisine="Rolls">Rolls</button>
+          <button type="button" class="fm-chip" data-fm-cuisine="Burgers">Burgers</button>
+          <button type="button" class="fm-chip" data-fm-cuisine="Chinese">Chinese</button>
+          <button type="button" class="fm-chip" data-fm-cuisine="Desserts">Desserts</button>
+          <button type="button" class="fm-chip" data-fm-cuisine="Fast Food">Fast Food</button>
+          <button type="button" class="fm-chip" data-fm-cuisine="Mughlai">Mughlai</button>
+          <button type="button" class="fm-chip" data-fm-cuisine="Beverages">Beverages</button>
+          <button type="button" class="fm-chip" data-fm-cuisine="Italian">Italian</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="filter-modal-footer">
+      <button type="button" class="fm-btn-clear" id="filter-clear-all-btn">Reset All</button>
+      <button type="button" class="fm-btn-apply" id="filter-apply-btn">Apply Filters</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ 24x7 HELP & SUPPORT MODAL ═══════════════════════ -->
+  <div class="auth-overlay" id="help-modal-overlay"></div>
+  <div class="auth-modal help-support-modal" id="help-modal" role="dialog" aria-modal="true"
+    aria-labelledby="help-modal-title">
+    <div class="auth-header">
+      <div class="auth-brand">
+        <span class="logo-icon">🎧</span>
+        <span class="logo-text" id="help-modal-title">24x7 <span class="logo-accent">Help & Support</span></span>
+      </div>
+      <button class="auth-close" id="help-modal-close" aria-label="Close modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <div style="padding: 24px 28px;">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px;">
+        <a href="tel:1800123456" class="help-action-card"
+          style="display: flex; flex-direction: column; align-items: center; padding: 16px; background: #f8f9fc; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); text-align: center; text-decoration: none; color: inherit; transition: all 0.2s ease;">
+          <span style="font-size: 24px; margin-bottom: 6px;">📞</span>
+          <span style="font-weight: 700; font-size: 13.5px; color: var(--text-primary);">Call Helpline</span>
+          <span style="font-size: 11px; color: var(--text-muted);">1800-KHAANA-HUB</span>
+        </a>
+        <button type="button" class="help-action-card" id="help-whatsapp-btn"
+          style="display: flex; flex-direction: column; align-items: center; padding: 16px; background: rgba(37,211,102,0.1); border: 1px solid rgba(37,211,102,0.3); border-radius: var(--radius-md); text-align: center; color: #059669; cursor: pointer;">
+          <span style="font-size: 24px; margin-bottom: 6px;">💬</span>
+          <span style="font-weight: 700; font-size: 13.5px;">Live WhatsApp</span>
+          <span style="font-size: 11px; color: #059669;">Instant 1-min reply</span>
+        </button>
+      </div>
+      <h4
+        style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 12px;">
+        Frequently Asked Questions</h4>
+      <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
+        <div
+          style="padding: 10px 14px; background: #f8f9fc; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+          <strong style="color: var(--text-primary); display: block; margin-bottom: 3px;">📍 How does live delivery
+            tracking work?</strong>
+          <span style="color: var(--text-secondary); line-height: 1.4;">Once placed, you receive real-time rider updates
+            with contactless doorstep delivery.</span>
+        </div>
+        <div
+          style="padding: 10px 14px; background: #f8f9fc; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+          <strong style="color: var(--text-primary); display: block; margin-bottom: 3px;">⏱️ What is the 100% On-Time
+            Guarantee?</strong>
+          <span style="color: var(--text-secondary); line-height: 1.4;">If your food arrives late, your meal gets
+            credited with instant ₹100 cashback.</span>
+        </div>
+        <div
+          style="padding: 10px 14px; background: #f8f9fc; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+          <strong style="color: var(--text-primary); display: block; margin-bottom: 3px;">🌱 Are Pure Veg options
+            prepared separately?</strong>
+          <span style="color: var(--text-secondary); line-height: 1.4;">Yes! All restaurants tagged with Pure Veg
+            operate dedicated 100% vegetarian kitchens.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ ADMIN PORTAL MODAL ═══════════════════════ -->
+  <div class="auth-overlay" id="admin-modal-overlay"></div>
+  <div class="auth-modal admin-portal-modal" id="admin-modal" role="dialog" aria-modal="true"
+    aria-labelledby="admin-modal-title" style="max-width: 720px; width: 95%;">
+    <div class="auth-header" style="background: linear-gradient(135deg, #1e1b4b, #312e81); color: #fff;">
+      <div class="auth-brand">
+        <span class="logo-icon" style="font-size: 26px;">🛡️</span>
+        <div>
+          <div class="logo-text" id="admin-modal-title" style="color: #fff; font-size: 18px;">KhaanaHub <span
+              style="color: #818cf8;">Admin Portal</span></div>
+          <div style="font-size: 11px; color: #c7d2fe; font-weight: 600; letter-spacing: 0.5px;">SYSTEM & RESTAURANT
+            MANAGEMENT</div>
+        </div>
+      </div>
+      <button class="auth-close" id="admin-modal-close" aria-label="Close modal" style="color: #c7d2fe;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Admin Tabs -->
+    <div class="auth-tabs admin-tabs"
+      style="border-bottom: 1px solid var(--border-subtle); padding: 0 16px; overflow-x: auto;">
+      <button class="auth-tab active" id="admin-tab-overview" type="button" data-tab="overview">📊 Overview</button>
+      <button class="auth-tab" id="admin-tab-restaurants" type="button" data-tab="restaurants">🏪 Restaurants</button>
+      <button class="auth-tab" id="admin-tab-orders" type="button" data-tab="orders">📦 Live Orders</button>
+      <button class="auth-tab" id="admin-tab-users" type="button" data-tab="users">👥 Users</button>
+      <button class="auth-tab" id="admin-tab-add" type="button" data-tab="add">➕ Add Restaurant</button>
+    </div>
+
+    <div style="padding: 20px 24px; max-height: 70vh; overflow-y: auto;">
+      <!-- Tab 1: Overview -->
+      <div id="admin-view-overview" class="admin-view">
+        <div
+          style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 20px;">
+          <div class="admin-stat-card">
+            <span class="admin-stat-icon">🏪</span>
+            <div class="admin-stat-num" id="stat-restaurants">39</div>
+            <div class="admin-stat-label">Restaurants</div>
+          </div>
+          <div class="admin-stat-card">
+            <span class="admin-stat-icon">🍕</span>
+            <div class="admin-stat-num" id="stat-menu-items">160+</div>
+            <div class="admin-stat-label">Dishes</div>
+          </div>
+          <div class="admin-stat-card">
+            <span class="admin-stat-icon">🏙️</span>
+            <div class="admin-stat-num" id="stat-cities">50+</div>
+            <div class="admin-stat-label">Cities</div>
+          </div>
+          <div class="admin-stat-card">
+            <span class="admin-stat-icon">📦</span>
+            <div class="admin-stat-num" id="stat-orders">0</div>
+            <div class="admin-stat-label">Orders</div>
+          </div>
+          <div class="admin-stat-card">
+            <span class="admin-stat-icon">👥</span>
+            <div class="admin-stat-num" id="stat-users">2</div>
+            <div class="admin-stat-label">Users</div>
+          </div>
+          <div class="admin-stat-card">
+            <span class="admin-stat-icon">🟢</span>
+            <div class="admin-stat-num" style="font-size: 14px; color: #16a34a; font-weight: 700;">ONLINE</div>
+            <div class="admin-stat-label">System</div>
+          </div>
+        </div>
+
+        <div
+          style="background: #f8f9fc; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 16px; margin-bottom: 16px;">
+          <h4
+            style="font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+            <span>⚡</span> Active Admin Session
+          </h4>
+          <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+            <div>Signed in as: <strong id="admin-session-email"
+                style="color: var(--text-primary);">admin@khaanahub.com</strong></div>
+            <div>Access Level: <span
+                style="background: #e0e7ff; color: #4338ca; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px;">Super
+                Administrator</span></div>
+            <div style="margin-top: 4px; font-size: 12px; color: var(--text-muted);">Database: In-Memory MongoDB • Full
+              Management Privileges</div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button type="button" class="admin-btn-action" id="admin-quick-add-btn">
+            ➕ Add Restaurant
+          </button>
+          <button type="button" class="admin-btn-action outline" id="admin-quick-users-btn">
+            👥 Manage Users
+          </button>
+          <button type="button" class="admin-btn-action outline" id="admin-quick-orders-btn">
+            📦 View Orders
+          </button>
+          <button type="button" class="admin-btn-action outline" id="admin-reseed-btn"
+            style="color: #d97706; border-color: #fde68a;">
+            🌱 Reset / Re-Seed Database
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Manage Restaurants -->
+      <div id="admin-view-restaurants" class="admin-view" style="display: none;">
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px;">
+          <input type="text" id="admin-rest-search" placeholder="Search restaurants by name or city…"
+            style="flex: 1; padding: 8px 14px; border: 1px solid var(--border-light); border-radius: var(--radius-full); font-size: 13px; outline: none;" />
+          <span style="font-size: 12px; color: var(--text-muted);" id="admin-rest-count-label">Loading…</span>
+        </div>
+        <div id="admin-restaurants-list"
+          style="display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- Tab 3: Live Orders -->
+      <div id="admin-view-orders" class="admin-view" style="display: none;">
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px;">
+          <input type="text" id="admin-order-search" placeholder="Search orders by ID or customer…"
+            style="flex: 1; padding: 8px 14px; border: 1px solid var(--border-light); border-radius: var(--radius-full); font-size: 13px; outline: none;" />
+          <span style="font-size: 12px; color: var(--text-muted);" id="admin-order-count-label">0 orders</span>
+        </div>
+        <div id="admin-orders-list"
+          style="display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- Tab 4: Users Management -->
+      <div id="admin-view-users" class="admin-view" style="display: none;">
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px;">
+          <input type="text" id="admin-user-search" placeholder="Search users by name or email…"
+            style="flex: 1; padding: 8px 14px; border: 1px solid var(--border-light); border-radius: var(--radius-full); font-size: 13px; outline: none;" />
+          <button type="button" class="admin-btn-action" id="admin-toggle-user-form-btn"
+            style="padding: 6px 14px; font-size: 12px;">
+            ➕ New User
+          </button>
+        </div>
+
+        <!-- Add User Form (Collapsible) -->
+        <form id="admin-add-user-form"
+          style="display: none; background: #f8f9fc; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px; margin-bottom: 14px;">
+          <h5 style="font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px;">Create New
+            User Account</h5>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+            <input type="text" class="form-input" id="admin-new-user-name" placeholder="Full Name *" required />
+            <input type="email" class="form-input" id="admin-new-user-email" placeholder="Email (@gmail.com) *"
+              pattern="[a-zA-Z0-9._%+\-]+@[gG][mM][aA][iI][lL]\.[cC][oO][mM]" title="Email must end with @gmail.com"
+              required />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+            <input type="tel" class="form-input" id="admin-new-user-phone" placeholder="10-digit Mobile *"
+              inputmode="numeric" maxlength="10" minlength="10" pattern="\d{10}"
+              oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)"
+              title="Mobile number must be exactly 10 digits" required />
+            <input type="password" class="form-input" id="admin-new-user-pass" placeholder="Password (min 6) *" required
+              minlength="6" />
+            <select class="form-input" id="admin-new-user-role">
+              <option value="customer">Role: Customer</option>
+              <option value="admin">Role: Platform Admin</option>
+            </select>
+          </div>
+          <div style="display: flex; gap: 8px; justify-content: flex-end;">
+            <button type="button" class="admin-btn-action outline" id="admin-cancel-user-btn"
+              style="padding: 6px 14px; font-size: 12px;">Cancel</button>
+            <button type="submit" class="admin-btn-action" style="padding: 6px 14px; font-size: 12px;">Create
+              Account</button>
+          </div>
+        </form>
+
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; color: var(--text-muted);">
+          <span>Registered Profiles</span>
+          <span id="admin-user-count-label">Loading…</span>
+        </div>
+        <div id="admin-users-list"
+          style="display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- Tab 5: Add Restaurant -->
+      <div id="admin-view-add" class="admin-view" style="display: none;">
+        <form id="admin-add-rest-form" style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">Restaurant Name *</label>
+            <input type="text" class="form-input" id="new-rest-name" placeholder="e.g. Royal Nawabi Biryani" required />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label class="form-label">City *</label>
+              <select class="form-input" id="new-rest-city" required>
+                <option value="Delhi NCR">Delhi NCR</option>
+                <option value="Mumbai">Mumbai</option>
+                <option value="Bengaluru">Bengaluru</option>
+                <option value="Hyderabad">Hyderabad</option>
+                <option value="Kolkata">Kolkata</option>
+                <option value="Chennai">Chennai</option>
+                <option value="Pune">Pune</option>
+                <option value="Ahmedabad">Ahmedabad</option>
+                <option value="Jaipur">Jaipur</option>
+                <option value="Lucknow">Lucknow</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Cuisines (comma separated)</label>
+              <input type="text" class="form-input" id="new-rest-cuisines"
+                placeholder="Biryani, North Indian, Mughlai" />
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label class="form-label">Cost for Two (₹)</label>
+              <input type="number" class="form-input" id="new-rest-cost" placeholder="450" defaultValue="450" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Delivery Time</label>
+              <input type="text" class="form-input" id="new-rest-delivery" placeholder="25-35 min"
+                defaultValue="25-35" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Street Address</label>
+            <input type="text" class="form-input" id="new-rest-address" placeholder="e.g. Shop 12, Main Market Road" />
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+            <input type="checkbox" id="new-rest-veg" style="width: 16px; height: 16px; cursor: pointer;" />
+            <label for="new-rest-veg" style="font-size: 13px; font-weight: 600; cursor: pointer;">Dedicated Pure Veg
+              Restaurant 🌱</label>
+          </div>
+          <button type="submit" class="auth-submit-btn"
+            style="margin-top: 8px; background: linear-gradient(135deg, #4f46e5, #4338ca);">
+            🚀 Save & Add to Live Platform
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ TOAST ═══════════════════════ -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/app.js?v=20"></script>
+</body>
+
+</html>

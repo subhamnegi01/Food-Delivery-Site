@@ -1,0 +1,203 @@
+/**
+ * KhaanaHub — Order API Routes
+ */
+
+const express = require('express');
+const router = express.Router();
+const mongoose = require('mongoose');
+const Order = require('../models/Order');
+const User = require('../models/User');
+const Restaurant = require('../models/Restaurant');
+const MenuItem = require('../models/MenuItem');
+
+function parseAuthUser(req) {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+    const token = authHeader.split(' ')[1];
+    const payload = JSON.parse(Buffer.from(token, 'base64').toString('utf8'));
+    return payload && payload.id ? payload : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function parseDeliveryMinutes(str) {
+  if (!str) return 35;
+  const nums = String(str).match(/\d+/g);
+  if (!nums || nums.length === 0) return 35;
+  if (nums.length >= 2) {
+    return Math.round((parseInt(nums[0], 10) + parseInt(nums[1], 10)) / 2);
+  }
+  return parseInt(nums[0], 10) || 35;
+}
+
+/**
+ * POST /api/orders
+ */
+router.post('/', async (req, res) => {
+  try {
+    const tokenUser = parseAuthUser(req);
+    if (!tokenUser || !mongoose.Types.ObjectId.isValid(tokenUser.id)) {
+      return res.status(401).json({ success: false, error: 'Please sign in to place an order' });
+    }
+
+    const payload = { ...req.body, customerId: tokenUser.id };
+
+    // Resolve restaurant doc to guarantee valid ObjectId and delivery ETA
+    let rest = null;
+    if (payload.restaurantId && mongoose.Types.ObjectId.isValid(payload.restaurantId)) {
+      rest = await Restaurant.findById(payload.restaurantId).lean();
+    }
+    if (!rest) {
+      rest = payload.restaurantSlug
+        ? await Restaurant.findOne({ slug: payload.restaurantSlug }).lean()
+        : await Restaurant.findOne().lean();
+      if (rest) payload.restaurantId = rest._id;
+    }
+
+    if (!payload.estimatedDeliveryTime && rest) {
+      payload.estimatedDeliveryTime = parseDeliveryMinutes(rest.deliveryTimeMinutes);
+    }
+
+    // Ensure each item has a valid ObjectId for menuItemId
+    if (Array.isArray(payload.items)) {
+      const fallbackItem = await MenuItem.findOne().lean();
+      payload.items = payload.items.map((item) => ({
+        ...item,
+        menuItemId: mongoose.Types.ObjectId.isValid(item.menuItemId)
+          ? item.menuItemId
+          : (fallbackItem?._id || new mongoose.Types.ObjectId()),
+      }));
+    }
+
+    const order = new Order(payload);
+    await order.save();
+    await order.populate('restaurantId', 'name slug images city deliveryTimeMinutes address');
+
+    // Clear the user's personal server-side cart on successful checkout
+    await User.findByIdAndUpdate(tokenUser.id, {
+      $set: { cart: { restaurantId: '', restaurantName: '', restaurantSlug: '', items: [] } },
+    }).catch(() => {});
+
+    res.status(201).json({ success: true, data: order });
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      const messages = Object.values(err.errors).map((e) => e.message);
+      return res.status(400).json({ success: false, errors: messages });
+    }
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/orders
+ * List personal orders strictly for the signed-in user
+ */
+router.get('/', async (req, res) => {
+  try {
+    const tokenUser = parseAuthUser(req);
+    if (!tokenUser || !mongoose.Types.ObjectId.isValid(tokenUser.id)) {
+      return res.status(401).json({ success: false, error: 'Please sign in to view your orders' });
+    }
+
+    const orders = await Order.find({ customerId: tokenUser.id })
+      .populate('restaurantId', 'name slug images city deliveryTimeMinutes address')
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean();
+
+    res.json({ success: true, count: orders.length, data: orders });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/orders/:orderId
+ */
+router.get('/:orderId', async (req, res) => {
+  try {
+    const tokenUser = parseAuthUser(req);
+    if (!tokenUser || !mongoose.Types.ObjectId.isValid(tokenUser.id)) {
+      return res.status(401).json({ success: false, error: 'Please sign in to view order details' });
+    }
+
+    const idParam = req.params.orderId;
+    const query = mongoose.Types.ObjectId.isValid(idParam)
+      ? { $or: [{ orderId: idParam }, { _id: idParam }] }
+      : { orderId: idParam };
+
+    const order = await Order.findOne(query)
+      .populate('restaurantId', 'name slug images city deliveryTimeMinutes address')
+      .lean();
+
+    if (!order) {
+      return res.status(404).json({ success: false, error: 'Order not found' });
+    }
+
+    const isOwner = String(order.customerId) === String(tokenUser.id);
+    const isAdmin = String(tokenUser.role || '').toLowerCase() === 'admin';
+    if (!isOwner && !isAdmin) {
+      return res.status(404).json({ success: false, error: 'Order not found in your account' });
+    }
+
+    res.json({ success: true, data: order });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * PATCH /api/orders/:orderId/status
+ */
+router.patch('/:orderId/status', async (req, res) => {
+  try {
+    const tokenUser = parseAuthUser(req);
+    if (!tokenUser || !mongoose.Types.ObjectId.isValid(tokenUser.id)) {
+      return res.status(401).json({ success: false, error: 'Authentication required' });
+    }
+
+    const idParam = req.params.orderId;
+    const query = mongoose.Types.ObjectId.isValid(idParam)
+      ? { $or: [{ orderId: idParam }, { _id: idParam }] }
+      : { orderId: idParam };
+
+    const order = await Order.findOne(query);
+    if (!order) {
+      return res.status(404).json({ success: false, error: 'Order not found' });
+    }
+
+    const isOwner = String(order.customerId) === String(tokenUser.id);
+    const isAdmin = String(tokenUser.role || '').toLowerCase() === 'admin';
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ success: false, error: 'Not authorized to modify this order' });
+    }
+
+    const { status } = req.body;
+    if (status) {
+      order.orderStatus = status;
+      if (!order.statusTimestamps) order.statusTimestamps = {};
+      if (!order.statusTimestamps.placedAt) order.statusTimestamps.placedAt = order.createdAt || new Date();
+      const tsKey = `${status.replace(/_([a-z])/g, (_, c) => c.toUpperCase())}At`;
+      order.statusTimestamps[tsKey] = new Date();
+      order.markModified('statusTimestamps');
+    } else {
+      const next = order.advanceStatus();
+      if (!next) {
+        return res.status(400).json({
+          success: false,
+          error: `Cannot advance from "${order.orderStatus}"`,
+        });
+      }
+      order.markModified('statusTimestamps');
+    }
+
+    await order.save();
+    res.json({ success: true, data: order });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+module.exports = router;
