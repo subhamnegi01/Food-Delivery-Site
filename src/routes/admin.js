@@ -353,7 +353,7 @@ router.get('/orders', requireAdmin, async (req, res) => {
 router.patch('/orders/:id/status', requireAdmin, async (req, res) => {
   try {
     const { status } = req.body;
-    const allowed = ['placed', 'confirmed', 'preparing', 'ready_for_pickup', 'out_for_delivery', 'delivered', 'cancelled'];
+    const allowed = ['placed', 'confirmed', 'preparing', 'ready_for_pickup', 'picked_up', 'shipped', 'out_for_delivery', 'delivery_issue', 'delivered', 'cancelled'];
     if (!allowed.includes(status)) {
       return res.status(400).json({ success: false, error: 'Invalid order status' });
     }
@@ -367,7 +367,7 @@ router.patch('/orders/:id/status', requireAdmin, async (req, res) => {
     if (!order.statusTimestamps) order.statusTimestamps = {};
     if (!order.statusTimestamps.placedAt) order.statusTimestamps.placedAt = order.createdAt || new Date();
     const tsKey = `${status.replace(/_([a-z])/g, (_, c) => c.toUpperCase())}At`;
-    if (['placedAt', 'confirmedAt', 'preparingAt', 'outForDeliveryAt', 'deliveredAt', 'cancelledAt'].includes(tsKey)) {
+    if (['placedAt', 'confirmedAt', 'preparingAt', 'readyForPickupAt', 'pickedUpAt', 'shippedAt', 'outForDeliveryAt', 'deliveryIssueAt', 'deliveredAt', 'cancelledAt'].includes(tsKey)) {
       order.statusTimestamps[tsKey] = new Date();
     }
     order.markModified('statusTimestamps');

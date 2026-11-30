@@ -901,4 +901,49 @@ router.patch('/admin/orders/:id/status', (req, res) => {
   res.json({ success: true, data: ord });
 });
 
+// GET /api/delivery/orders (mock)
+router.get('/delivery/orders', (req, res) => {
+  const list = mockOrders.filter((o) => o.orderStatus !== 'cancelled');
+  res.json({
+    success: true,
+    count: list.length,
+    stats: {
+      total: list.length,
+      active: list.filter((o) => o.orderStatus !== 'delivered').length,
+      outForDelivery: list.filter((o) => o.orderStatus === 'out_for_delivery').length,
+      issues: list.filter((o) => o.orderStatus === 'delivery_issue').length,
+      delivered: list.filter((o) => o.orderStatus === 'delivered').length,
+    },
+    data: list,
+  });
+});
+
+// PATCH /api/delivery/orders/:id/status (mock)
+router.patch('/delivery/orders/:id/status', (req, res) => {
+  const { status, note = '' } = req.body || {};
+  const ord = mockOrders.find((o) => o._id === req.params.id || o.orderId === req.params.id);
+  if (!ord) return res.status(404).json({ success: false, error: 'Order not found' });
+  ord.orderStatus = status;
+  ord.deliveryNote = String(note || '').trim();
+  res.json({ success: true, message: `Order updated to ${status}`, data: ord });
+});
+
+// POST /api/assistant/recommend (mock)
+router.post('/assistant/recommend', (req, res) => {
+  const { generateRecommendations } = require('../services/recommendationEngine');
+  const { query = '', city = '', vegOnly = false, currentRestaurantSlug = '' } = req.body || {};
+  if (!String(query).trim()) {
+    return res.status(400).json({ success: false, error: 'Please enter a food craving or budget' });
+  }
+  const result = generateRecommendations({
+    query,
+    restaurants,
+    menuItems: allMenuItems,
+    city,
+    vegOnly: Boolean(vegOnly),
+    currentRestaurantSlug,
+  });
+  res.json(result);
+});
+
 module.exports = router;

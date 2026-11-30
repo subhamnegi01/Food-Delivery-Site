@@ -84,7 +84,8 @@ const UserSchema = new Schema(
         validator: (v) =>
           /^[a-z0-9._%+-]+@gmail\.com$/i.test(v) ||
           v === 'user@khaanahub.com' ||
-          v === 'admin@khaanahub.com',
+          v === 'admin@khaanahub.com' ||
+          v === 'delivery@khaanahub.com',
         message: 'Email address must end with @gmail.com',
       },
     },
@@ -104,7 +105,7 @@ const UserSchema = new Schema(
     role: {
       type: String,
       enum: {
-        values: ['customer', 'restaurant_owner', 'delivery_partner', 'admin'],
+        values: ['customer', 'restaurant_owner', 'delivery_partner', 'delivery', 'admin'],
         message: '{VALUE} is not a valid role',
       },
       default: 'customer',

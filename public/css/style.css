@@ -6288,3 +6288,776 @@ ol {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+ * KHAANAHUB 2.0 — SWIGGY / ZOMATO-GRADE UI/UX DESIGN SYSTEM
+ * ═══════════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --primary: #ff5200;
+  --primary-light: #ff7a3d;
+  --primary-dark: #e04600;
+  --color-primary: #ff5200;
+  --accent: #ff9f1c;
+  --gradient-primary: linear-gradient(135deg, #ff5200 0%, #ff7a18 100%);
+
+  --bg-deep: #f7f8fa;
+  --bg-body: #ffffff;
+  --bg-card: #ffffff;
+  --bg-elevated: #f2f4f7;
+  --bg-glass: rgba(255, 255, 255, 0.86);
+
+  --text-primary: #151822;
+  --text-secondary: #4a5064;
+  --text-muted: #7c8296;
+
+  --border-subtle: #e6e9ef;
+  --border-light: #d5d9e2;
+
+  --radius-card: 16px;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+
+  --shadow-xs: 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.13), 0 4px 12px rgba(255, 82, 0, 0.08);
+  --shadow-card: var(--shadow-md);
+}
+
+/* ── 1. Sticky Glassmorphism Header & Unified Search Bar ─────────────────────── */
+.navbar {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+}
+
+.navbar.scrolled {
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 6px 26px rgba(15, 23, 42, 0.08);
+}
+
+.nav-container {
+  max-width: 1420px;
+  gap: 14px;
+}
+
+.nav-unified-search {
+  flex: 1 1 380px;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+  background: #f4f5f8;
+  border: 1.5px solid #e4e7ee;
+  border-radius: 9999px;
+  padding: 4px 10px 4px 5px;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.nav-unified-search:focus-within {
+  background: #ffffff;
+  border-color: var(--primary);
+  box-shadow: 0 6px 20px rgba(255, 82, 0, 0.12), 0 0 0 3px rgba(255, 82, 0, 0.12);
+}
+
+.nav-unified-search .location-btn {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.nav-unified-divider {
+  width: 1px;
+  height: 22px;
+  background: #d8dce6;
+  margin: 0 10px;
+  flex-shrink: 0;
+}
+
+.nav-dish-search-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nav-search-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.nav-unified-search:focus-within .nav-search-icon {
+  color: var(--primary);
+}
+
+.nav-dish-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  padding: 6px 0;
+}
+
+.nav-dish-search-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.nav-dish-clear {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.nav-dish-clear:hover {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.user-dropdown-menu {
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+  padding: 6px;
+}
+
+.user-dropdown-item {
+  border-radius: 10px;
+}
+
+/* ── 2. Hero Banner Enhancement ──────────────────────────────────────────────── */
+.hero {
+  min-height: 500px;
+}
+
+.hero-bg {
+  background-image:
+    linear-gradient(180deg, rgba(16, 14, 18, 0.56) 0%, rgba(28, 18, 14, 0.44) 48%, rgba(16, 14, 18, 0.68) 82%, rgba(255, 255, 255, 0.98) 99%, #ffffff 100%),
+    url('../images/hero-bg.jpg');
+}
+
+.hero-overlay {
+  background: radial-gradient(circle at 50% 38%, rgba(255, 110, 40, 0.24) 0%, rgba(255, 171, 64, 0.08) 45%, transparent 72%);
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  margin-bottom: 18px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fff7ed;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.hero-title {
+  font-size: clamp(36px, 5.4vw, 56px);
+  line-height: 1.14;
+  letter-spacing: -0.9px;
+  margin-bottom: 16px;
+}
+
+.hero-highlight {
+  background: linear-gradient(135deg, #ffd166 0%, #ff9f1c 48%, #ff5200 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 4px 18px rgba(255, 100, 20, 0.35));
+}
+
+.hero-search-bar {
+  max-width: 610px;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32), 0 0 0 4px rgba(255, 255, 255, 0.15);
+}
+
+/* ── 3. Interactive Horizontal Carousels (City & Cuisine) ────────────────────── */
+.section-header-carousel {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  text-align: left;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.carousel-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.carousel-nav-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  color: var(--text-primary);
+  font-size: 22px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-xs);
+  transition: all 0.2s ease;
+}
+
+.carousel-nav-btn:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(255, 82, 0, 0.25);
+}
+
+.carousel-shell {
+  position: relative;
+}
+
+.city-pill-row {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 18px;
+  overflow-x: auto;
+  padding: 10px 4px 16px;
+  scroll-snap-type: x mandatory;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.city-pill-row::-webkit-scrollbar {
+  display: none;
+}
+
+.city-card {
+  flex: 0 0 auto;
+  width: 114px;
+  scroll-snap-align: start;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.city-card:hover {
+  transform: translateY(-6px);
+}
+
+.city-img-wrap {
+  box-shadow: var(--shadow-sm);
+}
+
+.city-card:hover .city-img-wrap {
+  box-shadow: 0 10px 24px rgba(255, 82, 0, 0.18);
+}
+
+.cuisine-carousel {
+  gap: 22px;
+  padding: 10px 4px 18px;
+}
+
+.cuisine-chip {
+  width: 112px;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cuisine-chip:hover {
+  transform: translateY(-6px) scale(1.03);
+}
+
+.cuisine-icon-wrap {
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.cuisine-chip:hover .cuisine-icon-wrap {
+  box-shadow: 0 10px 24px rgba(255, 82, 0, 0.18);
+}
+
+/* ── 4. Sticky Filter Bar with Active Pill States ────────────────────────────── */
+#all-restaurants-section .section-header-row {
+  position: sticky;
+  top: 72px;
+  z-index: 80;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  padding: 14px 18px;
+  margin-left: -18px;
+  margin-right: -18px;
+  margin-bottom: 24px;
+  border-radius: 16px;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: var(--shadow-sm);
+  align-items: center;
+}
+
+.filter-chip {
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+
+.filter-chip:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: rgba(255, 82, 0, 0.04);
+  transform: translateY(-1px);
+}
+
+.filter-chip.active {
+  background: var(--gradient-primary);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(255, 82, 0, 0.32);
+}
+
+.veg-toggle {
+  background: #ffffff;
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+
+.veg-toggle:has(input:checked) {
+  border-color: var(--veg-green);
+  background: rgba(15, 157, 88, 0.08);
+  color: #0b7a44;
+}
+
+/* ── 5. Redesigned Restaurant & Menu Cards (16px Radius, Soft Shadows) ───────── */
+.restaurant-card {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.restaurant-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-lg);
+  border-color: rgba(255, 82, 0, 0.22);
+}
+
+.rc-img-wrap {
+  height: 188px;
+}
+
+.rc-promo-badge {
+  background: linear-gradient(135deg, #ff5200 0%, #ff8800 100%);
+  box-shadow: 0 4px 12px rgba(255, 82, 0, 0.35);
+  letter-spacing: 0.4px;
+}
+
+.rc-delivery-badge {
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.rc-rating {
+  border-radius: 8px;
+  padding: 4px 8px;
+  box-shadow: 0 2px 6px rgba(15, 157, 88, 0.22);
+}
+
+.menu-item {
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.menu-item:last-child {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.menu-item:hover {
+  background: #ffffff;
+  margin: 0 0 14px 0;
+  padding: 18px;
+  border-radius: 16px;
+  border-color: rgba(255, 82, 0, 0.25);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.mi-img-box {
+  border-radius: 14px;
+}
+
+.add-btn {
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+}
+
+/* ── 6. Mobile-First Responsive Refinements ──────────────────────────────────── */
+@media (max-width: 1080px) {
+  .nav-unified-search {
+    max-width: 360px;
+  }
+}
+
+@media (max-width: 860px) {
+  .nav-container {
+    height: 72px;
+    padding: 0 16px;
+    gap: 10px;
+  }
+
+  .app-main {
+    padding-top: 72px;
+  }
+
+  #all-restaurants-section .section-header-row {
+    top: 72px;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .carousel-controls {
+    display: none;
+  }
+
+  .filter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+
+  .filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-chip,
+  .veg-toggle {
+    flex-shrink: 0;
+  }
+
+  .hero {
+    min-height: 410px;
+  }
+
+  .hero-search-bar {
+    flex-direction: row !important;
+    align-items: center !important;
+    border-radius: 9999px !important;
+    padding: 5px 5px 5px 14px !important;
+    gap: 6px;
+  }
+
+  .hero-search-bar input {
+    min-width: 0;
+    padding: 10px 6px !important;
+    font-size: 14px !important;
+  }
+
+  .hero-search-btn {
+    width: auto !important;
+    padding: 10px 18px !important;
+    font-size: 13.5px !important;
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+ * DELIVERY PARTNER AUTH & PORTAL STYLES
+ * ═══════════════════════════════════════════════════════════════════════════════ */
+
+.auth-role-pill {
+  border: none;
+  background: transparent;
+  padding: 7px 8px;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.auth-role-pill:hover {
+  color: var(--text-primary);
+}
+
+.auth-role-pill.active {
+  background: #ffffff;
+  color: var(--primary);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.auth-role-pill.active[data-login-role="delivery"] {
+  color: #059669;
+}
+
+.auth-role-pill.active[data-login-role="admin"] {
+  color: #4f46e5;
+}
+
+.nav-btn.nav-delivery-chip {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(5, 150, 105, 0.2));
+  border: 1px solid rgba(16, 185, 129, 0.48);
+  color: #047857;
+}
+
+.nav-btn.nav-delivery-chip:hover {
+  background: linear-gradient(135deg, #059669, #10b981);
+  border-color: #059669;
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+}
+
+.user-pill-btn.is-delivery {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.delivery-stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 12px 24px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.delivery-stat-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--border-subtle);
+}
+
+.delivery-stat-pill span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.delivery-stat-pill strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: #065f46;
+}
+
+.delivery-order-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.delivery-order-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.delivery-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.delivery-status-badge.picked_up,
+.delivery-status-badge.shipped {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.delivery-status-badge.out_for_delivery {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.delivery-status-badge.delivered {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.delivery-status-badge.delivery_issue {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.delivery-route-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.delivery-route-box {
+  background: #f8fafc;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 9px 11px;
+}
+
+.delivery-route-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.delivery-stage-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.del-stage-btn {
+  padding: 6px 11px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid var(--border-light);
+  background: #ffffff;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.del-stage-btn:hover:not(:disabled) {
+  border-color: #059669;
+  color: #059669;
+  background: #ecfdf5;
+}
+
+.del-stage-btn.active {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.del-stage-btn.issue {
+  border-color: #fca5a5;
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+.del-stage-btn.issue.active,
+.del-stage-btn.issue:hover:not(:disabled) {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.delivery-issue-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.delivery-issue-row input {
+  flex: 1;
+  padding: 7px 11px;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.delivery-issue-row button {
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.order-delivery-note-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-top: 10px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.order-delivery-note-alert.is-issue {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+@media (max-width: 640px) {
+  .delivery-stats-bar {
+    grid-template-columns: repeat(2, 1fr);
+    padding: 10px 14px;
+  }
+  .delivery-route-grid {
+    grid-template-columns: 1fr;
+  }
+}

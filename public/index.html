@@ -12,7 +12,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=16" />
+  <link rel="stylesheet" href="css/style.css?v=18" />
 </head>
 
 <body>
@@ -59,6 +59,11 @@
           style="display: none;">
           <span class="nl-icon">🛡️</span>
           <span class="btn-label">Admin Portal</span>
+        </button>
+        <button class="nav-btn nav-delivery-chip" id="nav-delivery-btn" type="button" title="Delivery Partner Portal"
+          style="display: none;">
+          <span class="nl-icon">🚚</span>
+          <span class="btn-label">Delivery Portal</span>
         </button>
         <button class="nav-btn help-btn" id="nav-help-btn" title="24x7 Customer Support">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -111,6 +116,8 @@
                 <span id="user-menu-role">CUSTOMER</span>
                 <span id="admin-badge-pill"
                   style="display: none; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; padding: 2px 7px; border-radius: 9999px; font-size: 9px; font-weight: 800; letter-spacing: 0.6px;">ADMIN</span>
+                <span id="delivery-badge-pill"
+                  style="display: none; background: linear-gradient(135deg, #059669, #10b981); color: #fff; padding: 2px 7px; border-radius: 9999px; font-size: 9px; font-weight: 800; letter-spacing: 0.6px;">DELIVERY</span>
               </div>
             </div>
             <button class="user-dropdown-item" id="my-profile-btn" type="button">
@@ -143,6 +150,11 @@
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               </svg>
               Admin Dashboard
+            </button>
+            <button class="user-dropdown-item" id="delivery-dashboard-btn" type="button"
+              style="display: none; color: #059669; font-weight: 600;">
+              <span style="font-size: 15px;">🚚</span>
+              Delivery Partner Portal
             </button>
             <button class="user-dropdown-item logout" id="logout-btn" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -189,22 +201,38 @@
       <!-- City Quick Select -->
       <div class="section city-section" id="city-section">
         <div class="container">
-          <div class="section-header">
-            <h2 class="section-title">Explore by City</h2>
-            <p class="section-subtitle">Pick your city to discover local favourites</p>
+          <div class="section-header section-header-carousel">
+            <div>
+              <h2 class="section-title">Explore by City</h2>
+              <p class="section-subtitle">Pick your city to discover local favourites</p>
+            </div>
+            <div class="carousel-controls" aria-label="City carousel controls">
+              <button type="button" class="carousel-nav-btn prev" data-carousel-target="city-grid" data-dir="-1" aria-label="Scroll cities left">‹</button>
+              <button type="button" class="carousel-nav-btn next" data-carousel-target="city-grid" data-dir="1" aria-label="Scroll cities right">›</button>
+            </div>
           </div>
-          <div class="city-pill-row" id="city-grid"></div>
+          <div class="carousel-shell">
+            <div class="city-pill-row" id="city-grid"></div>
+          </div>
         </div>
       </div>
 
       <!-- Cuisine Quick Filters -->
       <div class="section cuisine-section" id="cuisine-section">
         <div class="container">
-          <div class="section-header">
-            <h2 class="section-title">What's on your mind?</h2>
-            <p class="section-subtitle">Explore curated collections of top restaurants</p>
+          <div class="section-header section-header-carousel">
+            <div>
+              <h2 class="section-title">What's on your mind?</h2>
+              <p class="section-subtitle">Explore curated collections of top restaurants</p>
+            </div>
+            <div class="carousel-controls" aria-label="Cuisine carousel controls">
+              <button type="button" class="carousel-nav-btn prev" data-carousel-target="cuisine-carousel" data-dir="-1" aria-label="Scroll cuisines left">‹</button>
+              <button type="button" class="carousel-nav-btn next" data-carousel-target="cuisine-carousel" data-dir="1" aria-label="Scroll cuisines right">›</button>
+            </div>
           </div>
-          <div class="cuisine-carousel" id="cuisine-carousel"></div>
+          <div class="carousel-shell">
+            <div class="cuisine-carousel" id="cuisine-carousel"></div>
+          </div>
         </div>
       </div>
 
@@ -990,10 +1018,15 @@
 
     <!-- Login Form -->
     <form class="auth-form" id="login-form">
+      <div class="auth-role-switcher" id="login-role-switcher" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; padding: 4px; background: var(--bg-elevated); border-radius: 10px;">
+        <button type="button" class="auth-role-pill active" data-login-role="customer">👤 Customer</button>
+        <button type="button" class="auth-role-pill" data-login-role="delivery">🚚 Delivery Partner</button>
+        <button type="button" class="auth-role-pill" data-login-role="admin">🛡️ Admin</button>
+      </div>
       <div class="form-group">
         <label class="form-label" for="login-email">Email Address</label>
         <input type="email" class="form-input" id="login-email" placeholder="user@gmail.com"
-          pattern="([a-zA-Z0-9._%+\-]+@[gG][mM][aA][iI][lL]\.[cC][oO][mM]|user@khaanahub\.com|admin@khaanahub\.com)"
+          pattern="([a-zA-Z0-9._%+\-]+@[gG][mM][aA][iI][lL]\.[cC][oO][mM]|user@khaanahub\.com|admin@khaanahub\.com|delivery@khaanahub\.com)"
           title="Email must end with @gmail.com (e.g. rahul@gmail.com)" required autocomplete="email" />
       </div>
       <div class="form-group">
@@ -1002,14 +1035,18 @@
           autocomplete="current-password" />
       </div>
       <button type="submit" class="auth-submit-btn" id="login-submit-btn">Sign In to KhaanaHub</button>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;">
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;">
         <button type="button" class="auth-demo-btn" id="demo-login-btn"
-          style="margin-top: 0; padding: 10px 8px; font-size: 12px; justify-content: center;">
-          <span>⚡</span> User (Demo)
+          style="margin-top: 0; padding: 9px 6px; font-size: 11.5px; justify-content: center;">
+          <span>⚡</span> User
+        </button>
+        <button type="button" class="auth-demo-btn auth-delivery-demo-btn" id="delivery-login-btn"
+          style="margin-top: 0; padding: 9px 6px; font-size: 11.5px; justify-content: center; background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.35); color: #059669; font-weight: 700;">
+          <span>🚚</span> Delivery
         </button>
         <button type="button" class="auth-demo-btn auth-admin-demo-btn" id="admin-login-btn"
-          style="margin-top: 0; padding: 10px 8px; font-size: 12px; justify-content: center; background: rgba(99, 102, 241, 0.08); border-color: rgba(99, 102, 241, 0.35); color: #4f46e5; font-weight: 700;">
-          <span>🛡️</span> Admin (Login)
+          style="margin-top: 0; padding: 9px 6px; font-size: 11.5px; justify-content: center; background: rgba(99, 102, 241, 0.08); border-color: rgba(99, 102, 241, 0.35); color: #4f46e5; font-weight: 700;">
+          <span>🛡️</span> Admin
         </button>
       </div>
     </form>
@@ -1031,6 +1068,7 @@
         <label class="form-label" for="signup-role">Account Type</label>
         <select class="form-input" id="signup-role" style="padding: 10px 14px; cursor: pointer;">
           <option value="customer">Customer (Order Food)</option>
+          <option value="delivery">Delivery Partner (Deliver Orders)</option>
           <option value="admin">Platform Admin (Full Access)</option>
         </select>
       </div>
@@ -1699,10 +1737,55 @@
     </div>
   </div>
 
+  <!-- ═══════════════════════ DELIVERY PARTNER PORTAL MODAL ═══════════════════════ -->
+  <div class="auth-overlay" id="delivery-modal-overlay"></div>
+  <div class="auth-modal admin-portal-modal delivery-portal-modal" id="delivery-modal" role="dialog" aria-modal="true"
+    aria-labelledby="delivery-modal-title" style="max-width: 760px; width: 95%;">
+    <div class="auth-header"
+      style="background: linear-gradient(135deg, #064e3b, #065f46); padding: 18px 24px; border-radius: 16px 16px 0 0; color: #fff;">
+      <div class="auth-brand" style="display: flex; align-items: center; gap: 10px;">
+        <span style="font-size: 24px;">🚚</span>
+        <div>
+          <div class="logo-text" id="delivery-modal-title" style="color: #fff; font-size: 18px;">KhaanaHub <span
+              style="color: #6ee7b7;">Delivery Partner</span></div>
+          <div style="font-size: 11px; color: #a7f3d0; letter-spacing: 0.5px;">LIVE DISPATCH &amp; ORDER STATUS SYNC</div>
+        </div>
+      </div>
+      <button class="auth-close" id="delivery-modal-close" aria-label="Close modal" style="color: #a7f3d0;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="delivery-stats-bar" id="delivery-stats-bar">
+      <div class="delivery-stat-pill"><span>Active</span><strong id="del-stat-active">0</strong></div>
+      <div class="delivery-stat-pill"><span>Out for Delivery</span><strong id="del-stat-out">0</strong></div>
+      <div class="delivery-stat-pill"><span>Issues</span><strong id="del-stat-issues">0</strong></div>
+      <div class="delivery-stat-pill"><span>Delivered</span><strong id="del-stat-delivered">0</strong></div>
+    </div>
+
+    <div class="auth-tabs admin-tabs"
+      style="background: #f0fdf4; padding: 8px 16px; border-bottom: 1px solid #d1fae5; display: flex; flex-wrap: wrap; gap: 6px;">
+      <button class="auth-tab delivery-tab active" data-del-filter="active" type="button">📦 Active</button>
+      <button class="auth-tab delivery-tab" data-del-filter="out_for_delivery" type="button">🛵 Out for Delivery</button>
+      <button class="auth-tab delivery-tab" data-del-filter="delivery_issue" type="button">⚠️ Issues</button>
+      <button class="auth-tab delivery-tab" data-del-filter="delivered" type="button">✅ Delivered</button>
+      <button class="auth-tab delivery-tab" data-del-filter="all" type="button">All Orders</button>
+      <button class="admin-btn-refresh" id="refresh-delivery-orders" type="button" style="margin-left: auto;">🔄 Refresh</button>
+    </div>
+
+    <div class="delivery-portal-body" style="padding: 18px 24px; max-height: 62vh; overflow-y: auto; background: #f8fafc;">
+      <div id="delivery-orders-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
+    </div>
+  </div>
+
   <!-- ═══════════════════════ TOAST ═══════════════════════ -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="js/app.js?v=20"></script>
+  <script src="js/app.js?v=21"></script>
+  <script src="js/ui-enhance.js?v=1" defer></script>
+  <script src="js/ai-assistant.js?v=1" defer></script>
 </body>
 
 </html>

@@ -1,0 +1,13 @@
+# Runtime local database
+.data/
+
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+
+# Logs & temporary scratch files
+*.log
+scratch/
+scratch_*.js

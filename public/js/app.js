@@ -1930,7 +1930,7 @@
   const GMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
   const PHONE_10_REGEX = /^\d{10}$/;
   const PIN_6_REGEX = /^\d{6}$/;
-  const ALLOWED_SYSTEM_EMAILS = ['user@khaanahub.com', 'admin@khaanahub.com'];
+  const ALLOWED_SYSTEM_EMAILS = ['user@khaanahub.com', 'admin@khaanahub.com', 'delivery@khaanahub.com'];
 
   function isAllowedLoginEmail(email) {
     const clean = (email || '').trim().toLowerCase();
@@ -2158,12 +2158,42 @@
     $('#login-form')?.addEventListener('submit', handleLogin);
     $('#signup-form')?.addEventListener('submit', handleSignup);
 
+    // Role switcher in Sign In form
+    $$('.auth-role-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        $$('.auth-role-pill').forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+        const r = pill.dataset.loginRole;
+        const emailEl = $('#login-email');
+        const submitEl = $('#login-submit-btn');
+        if (r === 'delivery') {
+          if (emailEl) emailEl.placeholder = 'delivery@khaanahub.com or partner@gmail.com';
+          if (submitEl) submitEl.textContent = 'Sign In as Delivery Partner';
+        } else if (r === 'admin') {
+          if (emailEl) emailEl.placeholder = 'admin@khaanahub.com';
+          if (submitEl) submitEl.textContent = 'Sign In as Admin';
+        } else {
+          if (emailEl) emailEl.placeholder = 'user@gmail.com';
+          if (submitEl) submitEl.textContent = 'Sign In to KhaanaHub';
+        }
+      });
+    });
+
     // Demo user quick login
     $('#demo-login-btn')?.addEventListener('click', () => {
       const emailEl = $('#login-email');
       emailEl.value = 'user@khaanahub.com';
       emailEl.setCustomValidity('');
       $('#login-password').value = 'password123';
+      $('#login-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+
+    // Delivery Partner quick login
+    $('#delivery-login-btn')?.addEventListener('click', () => {
+      const emailEl = $('#login-email');
+      emailEl.value = 'delivery@khaanahub.com';
+      emailEl.setCustomValidity('');
+      $('#login-password').value = 'delivery123';
       $('#login-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
 
@@ -2265,7 +2295,10 @@
       closeAuthModal();
       refreshActiveOrdersBadge();
       const handled = runPendingAuthAction();
-      if (!handled && state.currentPage === 'orders') {
+      const userRole = String(res.user?.role || '').toLowerCase();
+      if (!handled && (userRole === 'delivery' || userRole === 'delivery_partner')) {
+        window.dispatchEvent(new CustomEvent('kh:open-delivery-portal'));
+      } else if (!handled && state.currentPage === 'orders') {
         fetchCustomerOrders({ showLoader: true });
       }
       showToast(`👋 Welcome back, ${res.user.name}!`);
@@ -2434,6 +2467,9 @@
     const navAdminBtn = $('#nav-admin-btn');
     const adminBadgePill = $('#admin-badge-pill');
     const adminDashboardBtn = $('#admin-dashboard-btn');
+    const navDeliveryBtn = $('#nav-delivery-btn');
+    const deliveryBadgePill = $('#delivery-badge-pill');
+    const deliveryDashboardBtn = $('#delivery-dashboard-btn');
     const userPillBtn = $('#user-pill-btn');
     const navGoldBtn = $('#nav-gold-btn');
     const navGoldBadge = $('#nav-gold-badge');
@@ -2444,6 +2480,7 @@
     const role = (signedIn && state.user?.role || '').toLowerCase();
     const isCustomer = signedIn && role === 'customer';
     const isAdmin = signedIn && role === 'admin';
+    const isDelivery = signedIn && (role === 'delivery' || role === 'delivery_partner');
 
     // Gold VIP: Visible ONLY in customer view (never for guest or admin)
     if (navGoldBtn) {
@@ -2483,15 +2520,21 @@
         const emailEl = $('#user-menu-email');
         const roleEl = $('#user-menu-role');
 
-        if (initialsEl) initialsEl.textContent = isAdmin ? '🛡️' : initial;
-        if (nameEl) nameEl.textContent = isAdmin ? `${firstName} (Admin)` : firstName;
+        if (initialsEl) initialsEl.textContent = isAdmin ? '🛡️' : isDelivery ? '🚚' : initial;
+        if (nameEl) nameEl.textContent = isAdmin ? `${firstName} (Admin)` : isDelivery ? `${firstName} (Delivery)` : firstName;
         if (emailEl) emailEl.textContent = state.user.email || '';
         if (roleEl) roleEl.textContent = (state.user.role || 'Customer').toUpperCase();
 
         if (adminBadgePill) adminBadgePill.style.display = isAdmin ? 'inline-block' : 'none';
         if (adminDashboardBtn) adminDashboardBtn.style.display = isAdmin ? 'flex' : 'none';
         if (navAdminBtn) navAdminBtn.style.display = isAdmin ? 'inline-flex' : 'none';
-        if (userPillBtn) userPillBtn.classList.toggle('is-admin', isAdmin);
+        if (deliveryBadgePill) deliveryBadgePill.style.display = isDelivery ? 'inline-block' : 'none';
+        if (deliveryDashboardBtn) deliveryDashboardBtn.style.display = isDelivery ? 'flex' : 'none';
+        if (navDeliveryBtn) navDeliveryBtn.style.display = isDelivery ? 'inline-flex' : 'none';
+        if (userPillBtn) {
+          userPillBtn.classList.toggle('is-admin', isAdmin);
+          userPillBtn.classList.toggle('is-delivery', isDelivery);
+        }
       }
     } else {
       if (signinBtn) signinBtn.style.display = '';
@@ -3200,7 +3243,7 @@
         const total = o.totalAmount ? `₹${o.totalAmount}` : '₹350';
         const dateStr = o.createdAt ? new Date(o.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now';
 
-        const statuses = ['placed', 'confirmed', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];
+        const statuses = ['placed', 'confirmed', 'preparing', 'ready_for_pickup', 'picked_up', 'shipped', 'out_for_delivery', 'delivery_issue', 'delivered', 'cancelled'];
 
         return `
           <div class="admin-order-item">
@@ -3220,6 +3263,7 @@
               <span>💵 <strong>${total}</strong></span>
               <span>⏰ ${dateStr}</span>
             </div>
+            ${o.deliveryNote ? `<div style="font-size: 11.5px; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 5px 9px; border-radius: 6px; margin-top: 6px;">📝 <strong>Delivery Note:</strong> ${escapeHtml(o.deliveryNote)}</div>` : ''}
           </div>
         `;
       }).join('');
@@ -3328,6 +3372,203 @@
       });
     } catch (err) {
       list.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-muted);">Could not load users list</div>';
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  DELIVERY PARTNER PORTAL LOGIC
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  function initDeliveryPortal() {
+    const modal = $('#delivery-modal');
+    const overlay = $('#delivery-modal-overlay');
+    const closeBtn = $('#delivery-modal-close');
+    if (!modal) return;
+
+    let currentFilter = 'active';
+    let cachedOrders = [];
+
+    const openDeliveryModal = () => {
+      const role = String(state.user?.role || '').toLowerCase();
+      if (!isUserSignedIn() || !['delivery', 'delivery_partner', 'admin'].includes(role)) {
+        showToast('🔒 Delivery Partner access required', 'error');
+        return;
+      }
+      $('#user-menu-wrap')?.classList.remove('open');
+      overlay?.classList.add('open');
+      modal.classList.add('open');
+      loadDeliveryOrders();
+    };
+
+    const closeDeliveryModal = () => {
+      overlay?.classList.remove('open');
+      modal.classList.remove('open');
+    };
+
+    $('#nav-delivery-btn')?.addEventListener('click', openDeliveryModal);
+    $('#delivery-dashboard-btn')?.addEventListener('click', openDeliveryModal);
+    window.addEventListener('kh:open-delivery-portal', openDeliveryModal);
+    closeBtn?.addEventListener('click', closeDeliveryModal);
+    overlay?.addEventListener('click', closeDeliveryModal);
+    $('#refresh-delivery-orders')?.addEventListener('click', loadDeliveryOrders);
+
+    $$('.delivery-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        $$('.delivery-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentFilter = tab.dataset.delFilter || 'active';
+        renderDeliveryOrders();
+      });
+    });
+
+    async function loadDeliveryOrders() {
+      const list = $('#delivery-orders-list');
+      if (!list) return;
+      list.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted);">Loading assigned &amp; active orders…</div>';
+      try {
+        const res = await apiFetch('/delivery/orders');
+        cachedOrders = Array.isArray(res?.data) ? res.data : [];
+        const stats = res?.stats || {};
+        if ($('#del-stat-active')) $('#del-stat-active').textContent = stats.active ?? 0;
+        if ($('#del-stat-out')) $('#del-stat-out').textContent = stats.outForDelivery ?? 0;
+        if ($('#del-stat-issues')) $('#del-stat-issues').textContent = stats.issues ?? 0;
+        if ($('#del-stat-delivered')) $('#del-stat-delivered').textContent = stats.delivered ?? 0;
+        renderDeliveryOrders();
+      } catch (err) {
+        list.innerHTML = `<div style="padding: 24px; text-align: center; color: var(--nonveg-red);">Could not load delivery orders: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderDeliveryOrders() {
+      const list = $('#delivery-orders-list');
+      if (!list) return;
+
+      const filtered = cachedOrders.filter((o) => {
+        if (currentFilter === 'active') return !['delivered', 'cancelled'].includes(o.orderStatus);
+        if (currentFilter === 'all') return true;
+        return o.orderStatus === currentFilter;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div style="padding: 32px; text-align: center; color: var(--text-muted); background: #fff; border-radius: 14px; border: 1px solid var(--border-subtle);">No orders in this category right now.</div>';
+        return;
+      }
+
+      const stageButtons = [
+        { key: 'picked_up', label: '📦 Accepted / Picked Up' },
+        { key: 'shipped', label: '🚚 Shipped' },
+        { key: 'out_for_delivery', label: '🛵 Out for Delivery' },
+        { key: 'delivered', label: '✅ Delivered' },
+      ];
+
+      list.innerHTML = filtered.map((o) => {
+        const rest = o.restaurantId || {};
+        const cust = o.customerId || o.userId || {};
+        const orderId = o.orderId || o._id;
+        const total = formatPrice(o.pricing?.grandTotal ?? o.totalAmount ?? 0);
+        const payMethod = o.paymentDetails?.method || 'UPI';
+        const itemsSummary = (o.items || []).map((i) => `${i.name} × ${i.quantity}`).join(', ');
+        const custAddr = o.deliveryLocation?.addressText || 'Address not provided';
+        const statusLabel = (ORDER_STATUS_META[o.orderStatus]?.label || o.orderStatus || 'placed').replace(/_/g, ' ');
+
+        return `
+          <div class="delivery-order-card" data-del-order="${o._id}">
+            <div class="delivery-order-top">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <strong style="font-size: 14px; color: var(--text-primary);">📦 #${escapeHtml(orderId)}</strong>
+                <span class="delivery-status-badge ${o.orderStatus}">${escapeHtml(statusLabel)}</span>
+              </div>
+              <div style="font-size: 13px; font-weight: 700; color: #065f46;">
+                ${total} <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">(${escapeHtml(payMethod)})</span>
+              </div>
+            </div>
+
+            <div class="delivery-route-grid">
+              <div class="delivery-route-box">
+                <div class="delivery-route-label">🏪 Pickup Restaurant</div>
+                <div style="font-weight: 700; color: var(--text-primary);">${escapeHtml(rest.name || 'Restaurant')}</div>
+                <div style="color: var(--text-secondary); margin-top: 2px;">${escapeHtml(rest.address || '')}${rest.city ? `, ${escapeHtml(rest.city)}` : ''}</div>
+              </div>
+              <div class="delivery-route-box">
+                <div class="delivery-route-label">📍 Customer Drop</div>
+                <div style="font-weight: 700; color: var(--text-primary);">${escapeHtml(cust.name || 'Customer')} ${cust.phone ? `• 📞 ${escapeHtml(cust.phone)}` : ''}</div>
+                <div style="color: var(--text-secondary); margin-top: 2px;">${escapeHtml(custAddr)}</div>
+              </div>
+            </div>
+
+            <div style="font-size: 12px; color: var(--text-secondary);">
+              <strong>Items:</strong> ${escapeHtml(itemsSummary || 'Order items')}
+            </div>
+
+            ${o.deliveryNote ? `<div class="order-delivery-note-alert ${o.orderStatus === 'delivery_issue' ? 'is-issue' : ''}" style="margin-top: 0;">📝 <span>${escapeHtml(o.deliveryNote)}</span></div>` : ''}
+
+            <div class="delivery-stage-btns">
+              ${stageButtons.map((st) => `
+                <button type="button" class="del-stage-btn ${o.orderStatus === st.key ? 'active' : ''}" data-del-id="${o._id}" data-del-status="${st.key}">
+                  ${st.label}
+                </button>
+              `).join('')}
+              <button type="button" class="del-stage-btn issue ${o.orderStatus === 'delivery_issue' ? 'active' : ''}" data-del-issue-toggle="${o._id}">
+                ⚠️ Delivery Issue / Delayed
+              </button>
+            </div>
+
+            <div class="delivery-issue-row" id="del-issue-row-${o._id}" style="display: none;">
+              <input type="text" id="del-issue-note-${o._id}" placeholder="Enter delay or issue reason (e.g. Heavy traffic, Customer unreachable)…" value="${escapeHtml(o.deliveryNote || '')}" />
+              <button type="button" data-del-issue-save="${o._id}">Save Issue</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Stage update listeners
+      list.querySelectorAll('[data-del-status]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.delId;
+          const status = btn.dataset.delStatus;
+          await updateDeliveryOrderStatus(id, status, '');
+        });
+      });
+
+      // Toggle issue note input
+      list.querySelectorAll('[data-del-issue-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delIssueToggle;
+          const row = $(`#del-issue-row-${id}`);
+          if (row) {
+            row.style.display = row.style.display === 'none' ? 'flex' : 'none';
+            if (row.style.display === 'flex') $(`#del-issue-note-${id}`)?.focus();
+          }
+        });
+      });
+
+      // Save issue note listener
+      list.querySelectorAll('[data-del-issue-save]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.delIssueSave;
+          const note = ($(`#del-issue-note-${id}`)?.value || '').trim();
+          if (!note) {
+            showToast('⚠️ Please enter a reason note for the delivery issue', 'error');
+            $(`#del-issue-note-${id}`)?.focus();
+            return;
+          }
+          await updateDeliveryOrderStatus(id, 'delivery_issue', note);
+        });
+      });
+    }
+
+    async function updateDeliveryOrderStatus(id, status, note) {
+      try {
+        const res = await apiFetch(`/delivery/orders/${id}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status, note }),
+        });
+        showToast(`🚚 ${res.message || 'Status updated!'}`);
+        await loadDeliveryOrders();
+        refreshActiveOrdersBadge();
+      } catch (err) {
+        showToast(`❌ ${err.message || 'Could not update status'}`, 'error');
+      }
     }
   }
 
@@ -4028,7 +4269,10 @@
     confirmed: { label: 'Confirmed', hint: 'Restaurant accepted your order' },
     preparing: { label: 'Kitchen Preparing', hint: 'Chef is freshly preparing your meal' },
     ready_for_pickup: { label: 'Ready for Pickup', hint: 'Packed & waiting for delivery partner' },
+    picked_up: { label: 'Accepted / Picked Up', hint: 'Delivery partner has picked up your order' },
+    shipped: { label: 'Shipped', hint: 'Order is in transit from restaurant hub' },
     out_for_delivery: { label: 'Out for Delivery', hint: 'Delivery partner is on the way to you' },
+    delivery_issue: { label: 'Delivery Issue / Delayed', hint: 'Delivery partner reported a delay or issue' },
     delivered: { label: 'Delivered', hint: 'Enjoy your meal!' },
     cancelled: { label: 'Cancelled', hint: 'This order was cancelled' },
   };
@@ -4148,7 +4392,10 @@
       `;
     }
 
-    const normalizedStatus = orderStatus === 'ready_for_pickup' ? 'preparing' : orderStatus;
+    const normalizedStatus =
+      orderStatus === 'ready_for_pickup' ? 'preparing' :
+      (orderStatus === 'picked_up' || orderStatus === 'shipped' || orderStatus === 'delivery_issue') ? 'out_for_delivery' :
+      orderStatus;
     let activeIdx = ORDER_STEPS.findIndex((s) => s.key === normalizedStatus);
     if (activeIdx === -1) activeIdx = 0;
 
@@ -4291,6 +4538,12 @@
           ` : ''}
 
           ${renderOrderStepper(status, order.statusTimestamps)}
+          ${order.deliveryNote ? `
+            <div class="order-delivery-note-alert ${status === 'delivery_issue' ? 'is-issue' : ''}">
+              <span>${status === 'delivery_issue' ? '⚠️' : '🚚'}</span>
+              <span><strong>Delivery Update:</strong> ${escapeHtml(order.deliveryNote)}</span>
+            </div>
+          ` : ''}
 
           <div class="order-items-box">
             <div class="order-items-pills">
@@ -5009,6 +5262,7 @@
     renderCuisineCarousel();
     initAuth();
     initAdminPortal();
+    initDeliveryPortal();
     initNavFeatures();
     initFilterModal();
     initPaymentPage();

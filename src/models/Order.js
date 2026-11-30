@@ -82,7 +82,11 @@ const StatusTimestampsSchema = new Schema(
     placedAt: { type: Date, default: Date.now },
     confirmedAt: { type: Date },
     preparingAt: { type: Date },
+    readyForPickupAt: { type: Date },
+    pickedUpAt: { type: Date },
+    shippedAt: { type: Date },
     outForDeliveryAt: { type: Date },
+    deliveryIssueAt: { type: Date },
     deliveredAt: { type: Date },
     cancelledAt: { type: Date },
   },
@@ -95,7 +99,11 @@ const ORDER_STATUSES = [
   'placed',
   'confirmed',
   'preparing',
+  'ready_for_pickup',
+  'picked_up',
+  'shipped',
   'out_for_delivery',
+  'delivery_issue',
   'delivered',
   'cancelled',
 ];
@@ -178,6 +186,22 @@ const OrderSchema = new Schema(
       trim: true,
       default: '',
     },
+
+    deliveryNote: {
+      type: String,
+      trim: true,
+      maxlength: [300, 'Delivery note cannot exceed 300 characters'],
+      default: '',
+    },
+
+    deliveryHistory: [
+      {
+        status: { type: String, required: true },
+        note: { type: String, default: '' },
+        updatedBy: { type: String, default: '' },
+        updatedAt: { type: Date, default: Date.now },
+      },
+    ],
 
     estimatedDeliveryTime: {
       type: Number,

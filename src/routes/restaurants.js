@@ -42,9 +42,15 @@ router.get('/', async (req, res) => {
       if (maxCost && !isNaN(parseInt(maxCost))) filter.costForTwo.$lte = parseInt(maxCost);
     }
     if (search) {
+      const searchRegex = { $regex: search, $options: 'i' };
+      const matchingMenuRestaurantIds = await MenuItem.distinct('restaurantId', {
+        inStock: true,
+        $or: [{ name: searchRegex }, { tags: searchRegex }],
+      });
       filter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { cuisineTags: { $regex: search, $options: 'i' } },
+        { name: searchRegex },
+        { cuisineTags: searchRegex },
+        ...(matchingMenuRestaurantIds.length > 0 ? [{ _id: { $in: matchingMenuRestaurantIds } }] : []),
       ];
     }
 

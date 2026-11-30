@@ -63,6 +63,8 @@ async function start() {
     app.use('/api/menu-items', require('./routes/menuItems'));
     app.use('/api/orders', require('./routes/orders'));
     app.use('/api/admin', require('./routes/admin'));
+    app.use('/api/delivery', require('./routes/delivery'));
+    app.use('/api/assistant', require('./routes/assistant'));
     const citiesRoute = require('./routes/cities');
     app.use('/api/cities', citiesRoute);
     app.get('/api/states', citiesRoute.statesHandler);
@@ -79,6 +81,8 @@ async function start() {
         console.log(`ℹ️   Database already contains ${count} restaurants.`);
         const MenuItem = require('./models/MenuItem');
         const { getDishImage } = require('./config/dishImages');
+        const { ensureChineseEnrichmentInDB } = require('./config/chineseEnrichment');
+        await ensureChineseEnrichmentInDB(Restaurant, MenuItem);
         const missingImgItems = await MenuItem.find({ $or: [{ image: '' }, { image: null }, { image: { $exists: false } }] });
         if (missingImgItems.length > 0) {
           for (const item of missingImgItems) {

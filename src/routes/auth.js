@@ -111,7 +111,11 @@ router.post('/register', async (req, res) => {
       return res.status(409).json({ success: false, error: 'An account with this email already exists' });
     }
 
-    const assignedRole = (req.body.role === 'admin' || cleanEmail.includes('admin')) ? 'admin' : 'customer';
+    const reqRole = String(req.body.role || '').toLowerCase();
+    const assignedRole =
+      (reqRole === 'admin' || cleanEmail.includes('admin')) ? 'admin' :
+      (reqRole === 'delivery' || reqRole === 'delivery_partner') ? 'delivery' :
+      'customer';
     const passwordHash = hashPassword(password);
     const user = await User.create({
       name: name.trim(),
@@ -147,7 +151,7 @@ router.post('/login', async (req, res) => {
     }
 
     const cleanEmail = email.toLowerCase().trim();
-    if (!GMAIL_REGEX.test(cleanEmail) && cleanEmail !== 'user@khaanahub.com' && cleanEmail !== 'admin@khaanahub.com') {
+    if (!GMAIL_REGEX.test(cleanEmail) && !['user@khaanahub.com', 'admin@khaanahub.com', 'delivery@khaanahub.com'].includes(cleanEmail)) {
       return res.status(400).json({ success: false, error: 'Email address must end with @gmail.com' });
     }
     let user = await User.findOne({ email: cleanEmail }).select('+passwordHash');
@@ -163,6 +167,19 @@ router.post('/login', async (req, res) => {
         addresses: [],
       });
       // reload with select('+passwordHash')
+      user = await User.findOne({ email: cleanEmail }).select('+passwordHash');
+    }
+
+    // Auto-seed delivery user if missing
+    if (!user && cleanEmail === 'delivery@khaanahub.com' && password === 'delivery123') {
+      user = await User.create({
+        name: 'Ravi Delivery',
+        email: 'delivery@khaanahub.com',
+        phone: '9876511111',
+        passwordHash: hashPassword('delivery123'),
+        role: 'delivery',
+        addresses: [],
+      });
       user = await User.findOne({ email: cleanEmail }).select('+passwordHash');
     }
 

@@ -840,6 +840,21 @@ const menuItemsBySlug = {
   ],
 };
 
+// ─── Merge Expanded Pan-India Dataset (Top 8 -> 9 each, All 53 Cities -> 4+ each) ───
+const { ALL_INDIA_STATES, CITY_METADATA } = require('../routes/cities');
+const { buildExpandedDataset } = require('./expandedCityData');
+const { enrichSeedDataWithChinese } = require('./chineseEnrichment');
+const { extraRestaurants, extraMenus } = buildExpandedDataset({
+  existingRestaurants: restaurants,
+  ALL_INDIA_STATES,
+  CITY_METADATA,
+});
+restaurants.push(...extraRestaurants);
+Object.assign(menuItemsBySlug, extraMenus);
+
+// ─── Enrich majority of restaurants across all cities with Chinese / Tibetan dishes ───
+enrichSeedDataWithChinese(restaurants, menuItemsBySlug);
+
 async function seedDatabase({ resetAllUsers = false } = {}) {
   console.log('🌱  [Seed] Clearing old collections…');
   await Restaurant.deleteMany({});
@@ -847,7 +862,7 @@ async function seedDatabase({ resetAllUsers = false } = {}) {
   if (resetAllUsers) {
     await User.deleteMany({});
   } else {
-    await User.deleteMany({ email: { $in: ['user@khaanahub.com', 'admin@khaanahub.com'] } });
+    await User.deleteMany({ email: { $in: ['user@khaanahub.com', 'admin@khaanahub.com', 'delivery@khaanahub.com'] } });
   }
 
   console.log('🌱  [Seed] Inserting restaurants…');
@@ -899,6 +914,14 @@ async function seedDatabase({ resetAllUsers = false } = {}) {
       phone: '9876500000',
       passwordHash: hashPassword('admin123'),
       role: 'admin',
+      addresses: [],
+    },
+    {
+      name: 'Ravi Delivery',
+      email: 'delivery@khaanahub.com',
+      phone: '9876511111',
+      passwordHash: hashPassword('delivery123'),
+      role: 'delivery',
       addresses: [],
     },
   ]);
