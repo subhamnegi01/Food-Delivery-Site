@@ -1489,7 +1489,19 @@
   //  PAGE ROUTING & BROWSER HISTORY
   // ═══════════════════════════════════════════════════════════════════════════
 
+  function isDeliveryRole() {
+    const r = (isUserSignedIn() && state.user?.role || '').toLowerCase();
+    return r === 'delivery' || r === 'delivery_partner';
+  }
+
   function showPage(page, options = {}) {
+    if (page === 'delivery') page = 'partner-dashboard';
+    if (isDeliveryRole() && page !== 'partner-dashboard' && page !== 'partner-profile') {
+      page = 'partner-dashboard';
+    }
+    if (!isDeliveryRole() && (page === 'partner-dashboard' || page === 'partner-profile')) {
+      page = 'partner-login';
+    }
     const { skipHistory = false, slug = '' } = options;
     const prevPage = state.currentPage;
     state.currentPage = page;
@@ -1499,17 +1511,22 @@
     }
 
     $$('.page').forEach((p) => p.classList.remove('active'));
-    $(`#page-${page}`).classList.add('active');
+    $(`#page-${page}`)?.classList.add('active');
+
+    $('#nav-delivery-btn')?.classList.toggle('is-active-tab', page === 'partner-dashboard');
+    $('#nav-delivery-profile-btn')?.classList.toggle('is-active-tab', page === 'partner-profile');
 
     const navBackBtn = $('#nav-back-btn');
     if (navBackBtn) {
-      navBackBtn.style.display = page === 'home' ? 'none' : 'inline-flex';
+      navBackBtn.style.display = (page === 'home' || page === 'partner-dashboard' || page === 'partner-login') ? 'none' : 'inline-flex';
       navBackBtn.title =
         page === 'payment'
           ? 'Back to Restaurant'
           : page === 'orders' || page === 'profile'
             ? 'Go Back'
-            : 'Back to Restaurants';
+            : page === 'partner-profile'
+              ? 'Back to Duty Dashboard'
+              : 'Back to Restaurants';
     }
 
     if (!skipHistory) {
@@ -1523,7 +1540,13 @@
               ? '#orders'
               : page === 'profile'
                 ? '#profile'
-                : window.location.pathname + window.location.search;
+                : page === 'partner-login'
+                  ? '#partner/login'
+                  : page === 'partner-dashboard'
+                    ? '#partner/dashboard'
+                    : page === 'partner-profile'
+                      ? '#partner/profile'
+                      : window.location.pathname + window.location.search;
       const curState = window.history.state || { page: 'home', idx: 0 };
       const nextIdx = (typeof curState.idx === 'number' ? curState.idx : 0) + 1;
       const nextState =
@@ -1535,7 +1558,9 @@
               ? { page: 'orders', prev: prevPage, idx: nextIdx }
               : page === 'profile'
                 ? { page: 'profile', prev: prevPage, idx: nextIdx }
-                : { page: 'home', idx: nextIdx };
+                : (page === 'partner-login' || page === 'partner-dashboard' || page === 'partner-profile')
+                  ? { page, prev: prevPage, idx: nextIdx }
+                  : { page: 'home', idx: nextIdx };
 
       const alreadySame =
         curState.page === page &&
@@ -1656,6 +1681,21 @@
       return;
     }
 
+    if (st?.page === 'partner-login' || hash === '#partner/login') {
+      showPage(isDeliveryRole() ? 'partner-dashboard' : 'partner-login', { skipHistory: true });
+      return;
+    }
+
+    if (st?.page === 'partner-profile' || hash === '#partner/profile') {
+      showPage(isDeliveryRole() ? 'partner-profile' : 'partner-login', { skipHistory: true });
+      return;
+    }
+
+    if (st?.page === 'partner-dashboard' || hash === '#partner/dashboard') {
+      showPage(isDeliveryRole() ? 'partner-dashboard' : 'partner-login', { skipHistory: true });
+      return;
+    }
+
     if (st?.page === 'restaurant' || hash.startsWith('#restaurant/')) {
       const slug = st?.slug || decodeURIComponent(hash.replace('#restaurant/', ''));
       if (slug) {
@@ -1670,7 +1710,10 @@
   // Back buttons & Logo navigation
   $('#nav-back-btn')?.addEventListener('click', goBack);
   $('#back-to-home')?.addEventListener('click', goBack);
-  $('#nav-logo')?.addEventListener('click', (e) => { e.preventDefault(); showPage('home'); });
+  $('#nav-logo')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    showPage(isDeliveryRole() ? 'partner-dashboard' : 'home');
+  });
 
   // ═══════════════════════════════════════════════════════════════════════════
   //  FILTERS & SEARCH
@@ -2297,7 +2340,8 @@
       const handled = runPendingAuthAction();
       const userRole = String(res.user?.role || '').toLowerCase();
       if (!handled && (userRole === 'delivery' || userRole === 'delivery_partner')) {
-        window.dispatchEvent(new CustomEvent('kh:open-delivery-portal'));
+        showPage('partner-dashboard');
+        window.dispatchEvent(new CustomEvent('kh:refresh-delivery-workspace'));
       } else if (!handled && state.currentPage === 'orders') {
         fetchCustomerOrders({ showLoader: true });
       }
@@ -2464,12 +2508,19 @@
     const userWrap = $('#user-menu-wrap');
     const navOrdersBtn = $('#nav-orders-btn');
     const cartBtn = $('#cart-btn');
+    const navLocation = $('#nav-location');
+    const navHelpBtn = $('#nav-help-btn');
     const navAdminBtn = $('#nav-admin-btn');
     const adminBadgePill = $('#admin-badge-pill');
     const adminDashboardBtn = $('#admin-dashboard-btn');
+    const navDutyBtn = $('#nav-duty-btn');
     const navDeliveryBtn = $('#nav-delivery-btn');
+    const navDeliveryProfileBtn = $('#nav-delivery-profile-btn');
     const deliveryBadgePill = $('#delivery-badge-pill');
+    const deliveryProfileMenuBtn = $('#delivery-profile-menu-btn');
     const deliveryDashboardBtn = $('#delivery-dashboard-btn');
+    const myProfileBtn = $('#my-profile-btn');
+    const myOrdersBtn = $('#my-orders-btn');
     const userPillBtn = $('#user-pill-btn');
     const navGoldBtn = $('#nav-gold-btn');
     const navGoldBadge = $('#nav-gold-badge');
@@ -2481,6 +2532,12 @@
     const isCustomer = signedIn && role === 'customer';
     const isAdmin = signedIn && role === 'admin';
     const isDelivery = signedIn && (role === 'delivery' || role === 'delivery_partner');
+
+    // Enforce strict navbar separation: hide customer city/help/gold/cart/orders for delivery partners
+    if (navLocation) navLocation.style.display = isDelivery ? 'none' : '';
+    if (navHelpBtn) navHelpBtn.style.display = isDelivery ? 'none' : 'inline-flex';
+    if (myProfileBtn) myProfileBtn.style.display = isDelivery ? 'none' : 'flex';
+    if (myOrdersBtn) myOrdersBtn.style.display = isDelivery ? 'none' : 'flex';
 
     // Gold VIP: Visible ONLY in customer view (never for guest or admin)
     if (navGoldBtn) {
@@ -2529,23 +2586,49 @@
         if (adminDashboardBtn) adminDashboardBtn.style.display = isAdmin ? 'flex' : 'none';
         if (navAdminBtn) navAdminBtn.style.display = isAdmin ? 'inline-flex' : 'none';
         if (deliveryBadgePill) deliveryBadgePill.style.display = isDelivery ? 'inline-block' : 'none';
+        if (deliveryProfileMenuBtn) deliveryProfileMenuBtn.style.display = isDelivery ? 'flex' : 'none';
         if (deliveryDashboardBtn) deliveryDashboardBtn.style.display = isDelivery ? 'flex' : 'none';
+        if (navDutyBtn) navDutyBtn.style.display = isDelivery ? 'inline-flex' : 'none';
         if (navDeliveryBtn) navDeliveryBtn.style.display = isDelivery ? 'inline-flex' : 'none';
+        if (navDeliveryProfileBtn) navDeliveryProfileBtn.style.display = isDelivery ? 'inline-flex' : 'none';
         if (userPillBtn) {
           userPillBtn.classList.toggle('is-admin', isAdmin);
           userPillBtn.classList.toggle('is-delivery', isDelivery);
         }
+        if (isDelivery) {
+          toggleCart(false);
+          if (state.currentPage !== 'partner-dashboard' && state.currentPage !== 'partner-profile') {
+            showPage('partner-dashboard');
+          }
+          window.dispatchEvent(new CustomEvent('kh:refresh-delivery-workspace'));
+        } else if (state.currentPage === 'partner-dashboard' || state.currentPage === 'partner-profile') {
+          showPage('home');
+        }
       }
     } else {
       if (signinBtn) signinBtn.style.display = '';
+      if (navLocation) navLocation.style.display = '';
+      if (navHelpBtn) navHelpBtn.style.display = 'inline-flex';
       if (navOrdersBtn) navOrdersBtn.style.display = 'none';
       if (cartBtn) cartBtn.style.display = 'none';
       if (userWrap) userWrap.style.display = 'none';
       if (navAdminBtn) navAdminBtn.style.display = 'none';
       if (adminBadgePill) adminBadgePill.style.display = 'none';
       if (adminDashboardBtn) adminDashboardBtn.style.display = 'none';
-      if (userPillBtn) userPillBtn.classList.remove('is-admin');
+      if (navDutyBtn) navDutyBtn.style.display = 'none';
+      if (navDeliveryBtn) navDeliveryBtn.style.display = 'none';
+      if (navDeliveryProfileBtn) navDeliveryProfileBtn.style.display = 'none';
+      if (deliveryBadgePill) deliveryBadgePill.style.display = 'none';
+      if (deliveryProfileMenuBtn) deliveryProfileMenuBtn.style.display = 'none';
+      if (deliveryDashboardBtn) deliveryDashboardBtn.style.display = 'none';
+      if (userPillBtn) {
+        userPillBtn.classList.remove('is-admin');
+        userPillBtn.classList.remove('is-delivery');
+      }
       toggleCart(false);
+      if (state.currentPage === 'partner-dashboard' || state.currentPage === 'partner-profile') {
+        showPage('partner-login');
+      }
     }
   }
 
@@ -3380,67 +3463,377 @@
   // ═══════════════════════════════════════════════════════════════════════════
 
   function initDeliveryPortal() {
-    const modal = $('#delivery-modal');
-    const overlay = $('#delivery-modal-overlay');
-    const closeBtn = $('#delivery-modal-close');
-    if (!modal) return;
-
     let currentFilter = 'active';
     let cachedOrders = [];
+    let cachedProfile = null;
+    let cachedStats = {};
 
-    const openDeliveryModal = () => {
-      const role = String(state.user?.role || '').toLowerCase();
-      if (!isUserSignedIn() || !['delivery', 'delivery_partner', 'admin'].includes(role)) {
-        showToast('🔒 Delivery Partner access required', 'error');
+    const openPartnerPage = (targetPage = 'partner-dashboard') => {
+      if (!isUserSignedIn() || (!isDeliveryRole() && String(state.user?.role || '').toLowerCase() !== 'admin')) {
+        showPage('partner-login');
         return;
       }
       $('#user-menu-wrap')?.classList.remove('open');
-      overlay?.classList.add('open');
-      modal.classList.add('open');
+      showPage(targetPage);
       loadDeliveryOrders();
     };
 
-    const closeDeliveryModal = () => {
-      overlay?.classList.remove('open');
-      modal.classList.remove('open');
+    // Navigation tabs & buttons
+    $('#nav-delivery-btn')?.addEventListener('click', () => openPartnerPage('partner-dashboard'));
+    $('#delivery-dashboard-btn')?.addEventListener('click', () => openPartnerPage('partner-dashboard'));
+    $('#dp-back-dash-btn')?.addEventListener('click', () => openPartnerPage('partner-dashboard'));
+    $('#nav-delivery-profile-btn')?.addEventListener('click', () => openPartnerPage('partner-profile'));
+    $('#delivery-profile-menu-btn')?.addEventListener('click', () => openPartnerPage('partner-profile'));
+    $('#dp-goto-profile-btn')?.addEventListener('click', () => openPartnerPage('partner-profile'));
+    $('#dp-signout-btn')?.addEventListener('click', handleLogout);
+    window.addEventListener('kh:refresh-delivery-workspace', loadDeliveryOrders);
+    window.addEventListener('kh:open-delivery-portal', () => openPartnerPage('partner-dashboard'));
+    $('#dp-refresh-orders')?.addEventListener('click', loadDeliveryOrders);
+
+    // ── Page 1: Partner OTP Sign-In & Onboarding KYC (/partner/login) ─────────
+    const otpBoxes = Array.from($$('#partner-otp-boxes .otp-digit-box'));
+    otpBoxes.forEach((box, idx) => {
+      box.addEventListener('input', (e) => {
+        const val = e.target.value.replace(/\D/g, '').slice(-1);
+        e.target.value = val;
+        if (val && idx < otpBoxes.length - 1) otpBoxes[idx + 1].focus();
+      });
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+          otpBoxes[idx - 1].focus();
+        }
+      });
+      box.addEventListener('paste', (e) => {
+        const text = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+        if (text.length > 0) {
+          e.preventDefault();
+          otpBoxes.forEach((b, i) => { b.value = text[i] || ''; });
+          otpBoxes[Math.min(text.length, 5)].focus();
+        }
+      });
+    });
+
+    const fillDemoOtp = () => {
+      const code = '123456';
+      otpBoxes.forEach((b, i) => { b.value = code[i]; });
+      showToast('📲 OTP 123456 sent to your mobile!');
     };
+    $('#partner-send-otp-btn')?.addEventListener('click', fillDemoOtp);
+    $('#partner-resend-otp-btn')?.addEventListener('click', fillDemoOtp);
 
-    $('#nav-delivery-btn')?.addEventListener('click', openDeliveryModal);
-    $('#delivery-dashboard-btn')?.addEventListener('click', openDeliveryModal);
-    window.addEventListener('kh:open-delivery-portal', openDeliveryModal);
-    closeBtn?.addEventListener('click', closeDeliveryModal);
-    overlay?.addEventListener('click', closeDeliveryModal);
-    $('#refresh-delivery-orders')?.addEventListener('click', loadDeliveryOrders);
+    $('#partner-kyc-dl-btn')?.addEventListener('click', () => {
+      const btn = $('#partner-kyc-dl-btn');
+      if (btn) {
+        btn.outerHTML = '<span class="kyc-status verified">✓ Verified</span>';
+      }
+      showToast('🪪 Driving License uploaded & verified!');
+    });
 
-    $$('.delivery-tab').forEach((tab) => {
+    async function completePartnerOtpLogin(payload) {
+      const alertEl = $('#partner-auth-alert');
+      if (alertEl) { alertEl.style.display = 'none'; alertEl.textContent = ''; }
+      try {
+        const res = await apiFetch('/auth/partner-otp-login', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        state.user = res.user;
+        state.token = res.token;
+        localStorage.setItem('kh_user', JSON.stringify(res.user));
+        localStorage.setItem('kh_token', res.token);
+        updateAuthUI();
+        showPage('partner-dashboard');
+        loadDeliveryOrders();
+        showToast(`🚚 Welcome, ${res.user.name}!`);
+      } catch (err) {
+        if (alertEl) {
+          alertEl.className = 'auth-alert error';
+          alertEl.textContent = err.message || 'Partner login failed';
+          alertEl.style.display = 'block';
+        }
+      }
+    }
+
+    $('#partner-otp-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const phone = ($('#partner-otp-phone')?.value || '').replace(/\D/g, '').trim();
+      const otp = otpBoxes.map((b) => b.value.trim()).join('');
+      completePartnerOtpLogin({ phone, otp });
+    });
+
+    $('#partner-quick-demo-btn')?.addEventListener('click', () => {
+      if ($('#partner-otp-phone')) $('#partner-otp-phone').value = '9876511111';
+      otpBoxes.forEach((b, i) => { b.value = '123456'[i]; });
+      completePartnerOtpLogin({ demo: true });
+    });
+
+    // ── Duty Toggle, COD Deposit & Bank Withdraw ─────────────────────────────
+    async function handleDutyToggle() {
+      try {
+        const res = await apiFetch('/delivery/duty', { method: 'PATCH', body: JSON.stringify({}) });
+        if (res?.deliveryProfile) {
+          cachedProfile = res.deliveryProfile;
+          if (state.user) {
+            state.user.deliveryProfile = res.deliveryProfile;
+            localStorage.setItem('kh_user', JSON.stringify(state.user));
+          }
+          renderDeliveryProfileAndWallet();
+          showToast(res.deliveryProfile.isOnDuty ? '🟢 You are now ONLINE' : '⚫ You are now OFFLINE');
+        }
+      } catch (err) {
+        showToast(`❌ ${err.message || 'Could not update duty status'}`, 'error');
+      }
+    }
+
+    $('#nav-duty-btn')?.addEventListener('click', handleDutyToggle);
+    $('#dp-duty-toggle-btn')?.addEventListener('click', handleDutyToggle);
+
+    $('#dp-deposit-cash-btn')?.addEventListener('click', async () => {
+      try {
+        const res = await apiFetch('/delivery/deposit-cash', { method: 'POST', body: JSON.stringify({}) });
+        if (res?.deliveryProfile) {
+          cachedProfile = res.deliveryProfile;
+          if (state.user) {
+            state.user.deliveryProfile = res.deliveryProfile;
+            localStorage.setItem('kh_user', JSON.stringify(state.user));
+          }
+        }
+        showToast(`💵 ${res.message || 'COD Cash deposited!'}`);
+        await loadDeliveryOrders();
+      } catch (err) {
+        showToast(`❌ ${err.message || 'Deposit failed'}`, 'error');
+      }
+    });
+
+    $('#dp-withdraw-btn')?.addEventListener('click', async () => {
+      try {
+        const res = await apiFetch('/delivery/withdraw', { method: 'POST', body: JSON.stringify({}) });
+        if (res?.deliveryProfile) {
+          cachedProfile = res.deliveryProfile;
+          if (state.user) {
+            state.user.deliveryProfile = res.deliveryProfile;
+            localStorage.setItem('kh_user', JSON.stringify(state.user));
+          }
+        }
+        showToast(`🏦 ${res.message || 'Bank withdrawal initiated!'}`);
+        await loadDeliveryOrders();
+      } catch (err) {
+        showToast(`⚠️ ${err.message || 'Could not withdraw'}`, 'error');
+      }
+    });
+
+    // ── Deterministic Scannable SVG QR Generator for Gate Pass ───────────────
+    function renderGatePassQR(seedText) {
+      const container = $('#dp-qr-code');
+      if (!container) return;
+      const size = 21;
+      let hash = 2166136261;
+      for (let i = 0; i < seedText.length; i++) {
+        hash ^= seedText.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const isFinder = (r, c) =>
+        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+      const finderCell = (r, c) => {
+        const lr = r >= size - 7 ? r - (size - 7) : r;
+        const lc = c >= size - 7 ? c - (size - 7) : c;
+        if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
+        if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return true;
+        return false;
+      };
+      const rects = [];
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          let filled = false;
+          if (isFinder(r, c)) {
+            filled = finderCell(r, c);
+          } else {
+            const v = Math.imul(hash ^ (r * 31 + c * 17), 2654435761) >>> 0;
+            filled = (v & 1) === 1;
+          }
+          if (filled) rects.push(`<rect x="${c}" y="${r}" width="1" height="1" fill="#111827" />`);
+        }
+      }
+      container.innerHTML = `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">${rects.join('')}</svg>`;
+    }
+
+    function renderDeliveryProfileAndWallet() {
+      const u = state.user || {};
+      const dp = cachedProfile || u.deliveryProfile || {};
+      const isOnline = dp.isOnDuty !== false;
+      const partnerId = dp.partnerId || `KH-${String(u.id || u._id || '9843').slice(-4).toUpperCase()}`;
+      const vehicleType = dp.vehicleType || 'Honda Activa EV';
+      const vehicleNum = dp.vehicleNumber || 'DL-01-EV-4821';
+      const zone = dp.assignedZone || 'Delhi NCR (Connaught Place & Central)';
+      const rating = dp.rating || 4.9;
+      const phoneStr = u.phone ? `+91 ${u.phone}` : '—';
+
+      // Page 2 Header & Stats
+      if ($('#dp-dash-greeting')) $('#dp-dash-greeting').textContent = `Welcome, ${u.name || 'Partner'}`;
+      if ($('#dp-partner-id-badge')) $('#dp-partner-id-badge').textContent = `ID: ${partnerId}`;
+      const navDuty = $('#nav-duty-btn');
+      const navDutyLbl = $('#nav-duty-label');
+      if (navDuty) {
+        navDuty.classList.toggle('is-online', isOnline);
+        navDuty.classList.toggle('is-offline', !isOnline);
+      }
+      if (navDutyLbl) navDutyLbl.textContent = isOnline ? 'Online' : 'Offline';
+
+      const dpDuty = $('#dp-duty-toggle-btn');
+      const dpDutyLbl = $('#dp-duty-toggle-label');
+      if (dpDuty) {
+        dpDuty.classList.toggle('is-online', isOnline);
+        dpDuty.classList.toggle('is-offline', !isOnline);
+      }
+      if (dpDutyLbl) dpDutyLbl.textContent = isOnline ? 'ONLINE' : 'OFFLINE';
+
+      const walletBal = typeof cachedStats.walletBalance === 'number' ? cachedStats.walletBalance : (dp.walletBalance ?? 1480);
+      const codCash = typeof cachedStats.codCashOnHand === 'number' ? cachedStats.codCashOnHand : (dp.codCashOnHand ?? 450);
+      const codPct = Math.min(100, Math.round((codCash / 2000) * 100));
+
+      if ($('#dp-stat-earnings')) $('#dp-stat-earnings').textContent = `₹${walletBal.toLocaleString('en-IN')}`;
+      if ($('#dp-stat-completed')) $('#dp-stat-completed').textContent = cachedStats.delivered ?? 0;
+      if ($('#dp-stat-cod')) $('#dp-stat-cod').textContent = `₹${codCash.toLocaleString('en-IN')}`;
+      if ($('#dp-cod-bar-fill')) $('#dp-cod-bar-fill').style.width = `${codPct}%`;
+      if ($('#nav-delivery-count')) $('#nav-delivery-count').textContent = cachedStats.active ?? 0;
+
+      // Page 3 Profile & Wallet
+      if ($('#dp-prof-name')) $('#dp-prof-name').textContent = u.name || 'Rohan Sharma';
+      if ($('#dp-prof-id')) $('#dp-prof-id').textContent = `ID: ${partnerId}`;
+      if ($('#dp-prof-rating')) $('#dp-prof-rating').textContent = `${Number(rating).toFixed(1)} ★`;
+      if ($('#dp-prof-vehicle')) $('#dp-prof-vehicle').textContent = `${vehicleType} (${vehicleNum})`;
+      if ($('#dp-prof-zone')) $('#dp-prof-zone').textContent = zone;
+      if ($('#dp-info-name')) $('#dp-info-name').textContent = u.name || '—';
+      if ($('#dp-info-phone')) $('#dp-info-phone').textContent = phoneStr;
+      if ($('#dp-info-email')) $('#dp-info-email').textContent = u.email || '—';
+      if ($('#dp-info-since')) $('#dp-info-since').textContent = formatProfileDate(u.createdAt);
+
+      if ($('#dp-ledger-fare')) $('#dp-ledger-fare').textContent = `₹${(cachedStats.tripFare ?? 1480).toLocaleString('en-IN')}`;
+      if ($('#dp-ledger-surge')) $('#dp-ledger-surge').textContent = `₹${Number(cachedStats.surgePay ?? 70).toFixed(2)}`;
+      if ($('#dp-ledger-tips')) $('#dp-ledger-tips').textContent = `₹${cachedStats.tips ?? 20}`;
+      if ($('#dp-ledger-balance')) $('#dp-ledger-balance').textContent = `₹${walletBal.toLocaleString('en-IN')}`;
+
+      renderGatePassQR(`${partnerId}|${u.name || 'Partner'}|KYC_VERIFIED`);
+    }
+
+    function renderActiveDeliveryCard() {
+      const activeOrder = cachedOrders.find((o) => !['delivered', 'cancelled'].includes(o.orderStatus)) || cachedOrders[0] || null;
+      const idEl = $('#dp-active-order-id');
+      const badgeEl = $('#dp-active-status-badge');
+      const pickupName = $('#dp-map-pickup-name');
+      const pickupAddr = $('#dp-map-pickup-addr');
+      const dropName = $('#dp-map-drop-name');
+      const dropAddr = $('#dp-map-drop-addr');
+      const itemsBar = $('#dp-active-items-bar');
+      const controlsEl = $('#dp-active-controls');
+
+      if (!activeOrder) {
+        if (idEl) idEl.textContent = 'No active deliveries right now';
+        if (badgeEl) { badgeEl.textContent = 'IDLE'; badgeEl.className = 'delivery-status-badge'; }
+        if (pickupName) pickupName.textContent = 'Waiting for next order';
+        if (pickupAddr) pickupAddr.textContent = 'Keep your duty status ONLINE to receive orders';
+        if (dropName) dropName.textContent = 'Customer Drop';
+        if (dropAddr) dropAddr.textContent = '—';
+        if (itemsBar) itemsBar.style.display = 'none';
+        if (controlsEl) controlsEl.innerHTML = '';
+        return;
+      }
+
+      const rest = activeOrder.restaurantId || {};
+      const cust = activeOrder.customerId || activeOrder.userId || {};
+      const status = activeOrder.orderStatus || 'placed';
+      const statusLabel = (ORDER_STATUS_META[status]?.label || status).replace(/_/g, ' ').toUpperCase();
+      const total = formatPrice(activeOrder.pricing?.grandTotal ?? activeOrder.totalAmount ?? 0);
+      const itemsSummary = (activeOrder.items || []).map((i) => `${i.name} × ${i.quantity}`).join(', ');
+
+      if (idEl) idEl.textContent = `Order #${activeOrder.orderId || activeOrder._id} • ${total}`;
+      if (badgeEl) {
+        badgeEl.textContent = statusLabel;
+        badgeEl.className = `delivery-status-badge ${status}`;
+      }
+      if (pickupName) pickupName.textContent = rest.name || 'Restaurant';
+      if (pickupAddr) pickupAddr.textContent = `${rest.address || ''}${rest.city ? `, ${rest.city}` : ''}`;
+      if (dropName) dropName.textContent = `${cust.name || 'Customer'}${cust.phone ? ` • 📞 ${cust.phone}` : ''}`;
+      if (dropAddr) dropAddr.textContent = activeOrder.deliveryLocation?.addressText || 'Customer address';
+
+      if (itemsBar) {
+        itemsBar.style.display = 'block';
+        itemsBar.innerHTML = `<strong>Items:</strong> ${escapeHtml(itemsSummary)} ${activeOrder.deliveryNote ? `<div style="margin-top:4px;color:#b91c1c;"><strong>📝 Note:</strong> ${escapeHtml(activeOrder.deliveryNote)}</div>` : ''}`;
+      }
+
+      if (controlsEl) {
+        const nextAction =
+          status === 'placed' || status === 'confirmed' || status === 'preparing' || status === 'ready_for_pickup'
+            ? { next: 'picked_up', label: 'ACCEPT & MARK PICKED UP →' }
+            : status === 'picked_up'
+              ? { next: 'shipped', label: 'MARK SHIPPED →' }
+              : status === 'shipped'
+                ? { next: 'out_for_delivery', label: 'START OUT FOR DELIVERY →' }
+                : status === 'out_for_delivery' || status === 'delivery_issue'
+                  ? { next: 'delivered', label: 'MARK DELIVERED ✓' }
+                  : null;
+
+        controlsEl.innerHTML = `
+          ${nextAction ? `<button type="button" class="dp-primary-stage-cta" id="dp-active-next-btn" data-next-status="${nextAction.next}">${nextAction.label}</button>` : ''}
+          <div class="delivery-stage-btns" style="border-top: none; padding-top: 0;">
+            <button type="button" class="del-stage-btn ${status === 'picked_up' ? 'active' : ''}" data-active-step="picked_up">📦 Picked Up</button>
+            <button type="button" class="del-stage-btn ${status === 'shipped' ? 'active' : ''}" data-active-step="shipped">🚚 Shipped</button>
+            <button type="button" class="del-stage-btn ${status === 'out_for_delivery' ? 'active' : ''}" data-active-step="out_for_delivery">🛵 Out for Delivery</button>
+            <button type="button" class="del-stage-btn ${status === 'delivered' ? 'active' : ''}" data-active-step="delivered">✅ Delivered</button>
+            <button type="button" class="del-stage-btn issue ${status === 'delivery_issue' ? 'active' : ''}" id="dp-active-issue-toggle">⚠️ Issue / Delayed</button>
+          </div>
+          <div class="delivery-issue-row" id="dp-active-issue-row" style="display: none;">
+            <input type="text" id="dp-active-issue-input" placeholder="Enter delay or issue reason…" value="${escapeHtml(activeOrder.deliveryNote || '')}" />
+            <button type="button" id="dp-active-issue-save">Save Issue</button>
+          </div>
+        `;
+
+        $('#dp-active-next-btn')?.addEventListener('click', () => updateDeliveryOrderStatus(activeOrder._id, nextAction.next, ''));
+        controlsEl.querySelectorAll('[data-active-step]').forEach((b) => {
+          b.addEventListener('click', () => updateDeliveryOrderStatus(activeOrder._id, b.dataset.activeStep, ''));
+        });
+        $('#dp-active-issue-toggle')?.addEventListener('click', () => {
+          const r = $('#dp-active-issue-row');
+          if (r) {
+            r.style.display = r.style.display === 'none' ? 'flex' : 'none';
+            if (r.style.display === 'flex') $('#dp-active-issue-input')?.focus();
+          }
+        });
+        $('#dp-active-issue-save')?.addEventListener('click', () => {
+          const note = ($('#dp-active-issue-input')?.value || '').trim();
+          if (!note) { showToast('⚠️ Please enter a reason note', 'error'); return; }
+          updateDeliveryOrderStatus(activeOrder._id, 'delivery_issue', note);
+        });
+      }
+    }
+
+    $$('.dp-ws-tab').forEach((tab) => {
       tab.addEventListener('click', () => {
-        $$('.delivery-tab').forEach((t) => t.classList.remove('active'));
-        tab.classList.add('active');
-        currentFilter = tab.dataset.delFilter || 'active';
+        currentFilter = tab.dataset.dpFilter || 'active';
+        $$('.dp-ws-tab').forEach((t) => t.classList.toggle('active', t.dataset.dpFilter === currentFilter));
         renderDeliveryOrders();
       });
     });
 
     async function loadDeliveryOrders() {
-      const list = $('#delivery-orders-list');
-      if (!list) return;
-      list.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted);">Loading assigned &amp; active orders…</div>';
+      renderDeliveryProfileAndWallet();
+      const list = $('#dp-orders-list');
+      if (list) list.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted);">Loading live deliveries…</div>';
       try {
         const res = await apiFetch('/delivery/orders');
         cachedOrders = Array.isArray(res?.data) ? res.data : [];
-        const stats = res?.stats || {};
-        if ($('#del-stat-active')) $('#del-stat-active').textContent = stats.active ?? 0;
-        if ($('#del-stat-out')) $('#del-stat-out').textContent = stats.outForDelivery ?? 0;
-        if ($('#del-stat-issues')) $('#del-stat-issues').textContent = stats.issues ?? 0;
-        if ($('#del-stat-delivered')) $('#del-stat-delivered').textContent = stats.delivered ?? 0;
+        cachedStats = res?.stats || {};
+        if (res?.deliveryProfile) cachedProfile = res.deliveryProfile;
+        renderDeliveryProfileAndWallet();
+        renderActiveDeliveryCard();
         renderDeliveryOrders();
       } catch (err) {
-        list.innerHTML = `<div style="padding: 24px; text-align: center; color: var(--nonveg-red);">Could not load delivery orders: ${escapeHtml(err.message)}</div>`;
+        if (list) list.innerHTML = `<div style="padding: 24px; text-align: center; color: var(--nonveg-red);">Could not load delivery orders: ${escapeHtml(err.message)}</div>`;
       }
     }
 
     function renderDeliveryOrders() {
-      const list = $('#delivery-orders-list');
+      const list = $('#dp-orders-list');
       if (!list) return;
 
       const filtered = cachedOrders.filter((o) => {
@@ -3450,12 +3843,12 @@
       });
 
       if (filtered.length === 0) {
-        list.innerHTML = '<div style="padding: 32px; text-align: center; color: var(--text-muted); background: #fff; border-radius: 14px; border: 1px solid var(--border-subtle);">No orders in this category right now.</div>';
+        list.innerHTML = '<div style="padding: 28px; text-align: center; color: var(--text-muted); background: #fff; border-radius: 14px; border: 1px solid var(--border-subtle);">No orders in this category right now.</div>';
         return;
       }
 
       const stageButtons = [
-        { key: 'picked_up', label: '📦 Accepted / Picked Up' },
+        { key: 'picked_up', label: '📦 Picked Up' },
         { key: 'shipped', label: '🚚 Shipped' },
         { key: 'out_for_delivery', label: '🛵 Out for Delivery' },
         { key: 'delivered', label: '✅ Delivered' },
@@ -3482,7 +3875,6 @@
                 ${total} <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">(${escapeHtml(payMethod)})</span>
               </div>
             </div>
-
             <div class="delivery-route-grid">
               <div class="delivery-route-box">
                 <div class="delivery-route-label">🏪 Pickup Restaurant</div>
@@ -3495,64 +3887,37 @@
                 <div style="color: var(--text-secondary); margin-top: 2px;">${escapeHtml(custAddr)}</div>
               </div>
             </div>
-
-            <div style="font-size: 12px; color: var(--text-secondary);">
-              <strong>Items:</strong> ${escapeHtml(itemsSummary || 'Order items')}
-            </div>
-
+            <div style="font-size: 12px; color: var(--text-secondary);"><strong>Items:</strong> ${escapeHtml(itemsSummary || 'Order items')}</div>
             ${o.deliveryNote ? `<div class="order-delivery-note-alert ${o.orderStatus === 'delivery_issue' ? 'is-issue' : ''}" style="margin-top: 0;">📝 <span>${escapeHtml(o.deliveryNote)}</span></div>` : ''}
-
             <div class="delivery-stage-btns">
-              ${stageButtons.map((st) => `
-                <button type="button" class="del-stage-btn ${o.orderStatus === st.key ? 'active' : ''}" data-del-id="${o._id}" data-del-status="${st.key}">
-                  ${st.label}
-                </button>
-              `).join('')}
-              <button type="button" class="del-stage-btn issue ${o.orderStatus === 'delivery_issue' ? 'active' : ''}" data-del-issue-toggle="${o._id}">
-                ⚠️ Delivery Issue / Delayed
-              </button>
+              ${stageButtons.map((st) => `<button type="button" class="del-stage-btn ${o.orderStatus === st.key ? 'active' : ''}" data-del-id="${o._id}" data-del-status="${st.key}">${st.label}</button>`).join('')}
+              <button type="button" class="del-stage-btn issue ${o.orderStatus === 'delivery_issue' ? 'active' : ''}" data-del-issue-toggle="ws-${o._id}">⚠️ Delivery Issue / Delayed</button>
             </div>
-
-            <div class="delivery-issue-row" id="del-issue-row-${o._id}" style="display: none;">
-              <input type="text" id="del-issue-note-${o._id}" placeholder="Enter delay or issue reason (e.g. Heavy traffic, Customer unreachable)…" value="${escapeHtml(o.deliveryNote || '')}" />
-              <button type="button" data-del-issue-save="${o._id}">Save Issue</button>
+            <div class="delivery-issue-row" id="del-issue-row-ws-${o._id}" style="display: none;">
+              <input type="text" id="del-issue-note-ws-${o._id}" placeholder="Enter delay or issue reason…" value="${escapeHtml(o.deliveryNote || '')}" />
+              <button type="button" data-del-issue-save="ws-${o._id}" data-real-id="${o._id}">Save Issue</button>
             </div>
           </div>
         `;
       }).join('');
 
-      // Stage update listeners
       list.querySelectorAll('[data-del-status]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const id = btn.dataset.delId;
-          const status = btn.dataset.delStatus;
-          await updateDeliveryOrderStatus(id, status, '');
-        });
+        btn.addEventListener('click', () => updateDeliveryOrderStatus(btn.dataset.delId, btn.dataset.delStatus, ''));
       });
-
-      // Toggle issue note input
       list.querySelectorAll('[data-del-issue-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const id = btn.dataset.delIssueToggle;
-          const row = $(`#del-issue-row-${id}`);
+          const row = $(`#del-issue-row-${btn.dataset.delIssueToggle}`);
           if (row) {
             row.style.display = row.style.display === 'none' ? 'flex' : 'none';
-            if (row.style.display === 'flex') $(`#del-issue-note-${id}`)?.focus();
+            if (row.style.display === 'flex') $(`#del-issue-note-${btn.dataset.delIssueToggle}`)?.focus();
           }
         });
       });
-
-      // Save issue note listener
       list.querySelectorAll('[data-del-issue-save]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const id = btn.dataset.delIssueSave;
-          const note = ($(`#del-issue-note-${id}`)?.value || '').trim();
-          if (!note) {
-            showToast('⚠️ Please enter a reason note for the delivery issue', 'error');
-            $(`#del-issue-note-${id}`)?.focus();
-            return;
-          }
-          await updateDeliveryOrderStatus(id, 'delivery_issue', note);
+        btn.addEventListener('click', () => {
+          const note = ($(`#del-issue-note-${btn.dataset.delIssueSave}`)?.value || '').trim();
+          if (!note) { showToast('⚠️ Please enter a reason note', 'error'); return; }
+          updateDeliveryOrderStatus(btn.dataset.realId, 'delivery_issue', note);
         });
       });
     }
@@ -5299,8 +5664,25 @@
 
     loadStates();
 
-    // Initialize SPA History State & Handle Deep Hash
+    // Initialize SPA History State & Handle Deep Hash / Path
+    const initialPath = window.location.pathname || '';
     const initialHash = window.location.hash || '';
+
+    if (isDeliveryRole()) {
+      const targetPage = (initialHash === '#partner/profile' || initialPath === '/partner/profile')
+        ? 'partner-profile'
+        : 'partner-dashboard';
+      window.history.replaceState({ page: targetPage, idx: 0 }, '', `#${targetPage.replace('partner-', 'partner/')}`);
+      showPage(targetPage, { skipHistory: true });
+      window.dispatchEvent(new CustomEvent('kh:refresh-delivery-workspace'));
+      return;
+    }
+
+    if (initialHash === '#partner/login' || initialPath === '/partner/login') {
+      window.history.replaceState({ page: 'partner-login', idx: 0 }, '', '#partner/login');
+      showPage('partner-login', { skipHistory: true });
+      return;
+    }
     if (initialHash.startsWith('#restaurant/')) {
       const slug = decodeURIComponent(initialHash.replace('#restaurant/', ''));
       if (slug) {

@@ -917,12 +917,23 @@ async function seedDatabase({ resetAllUsers = false } = {}) {
       addresses: [],
     },
     {
-      name: 'Ravi Delivery',
+      name: 'Rohan Sharma',
       email: 'delivery@khaanahub.com',
       phone: '9876511111',
       passwordHash: hashPassword('delivery123'),
       role: 'delivery',
       addresses: [],
+      deliveryProfile: {
+        partnerId: 'KH-9843',
+        isOnDuty: true,
+        vehicleType: 'Honda Activa EV',
+        vehicleNumber: 'DL-01-EV-4821',
+        assignedZone: 'Delhi NCR (Connaught Place & Central)',
+        rating: 4.9,
+        walletBalance: 1480,
+        codCashOnHand: 450,
+        kyc: { aadhaar: 'verified', drivingLicense: 'verified', rc: 'verified' },
+      },
     },
   ]);
 

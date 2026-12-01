@@ -12,7 +12,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=18" />
+  <link rel="stylesheet" href="css/style.css?v=19" />
 </head>
 
 <body>
@@ -60,10 +60,21 @@
           <span class="nl-icon">🛡️</span>
           <span class="btn-label">Admin Portal</span>
         </button>
-        <button class="nav-btn nav-delivery-chip" id="nav-delivery-btn" type="button" title="Delivery Partner Portal"
+        <button class="nav-btn nav-duty-chip is-online" id="nav-duty-btn" type="button" title="Toggle Duty Status (Online / Offline)"
+          style="display: none;">
+          <span class="duty-dot" id="nav-duty-dot"></span>
+          <span class="btn-label" id="nav-duty-label">Online</span>
+        </button>
+        <button class="nav-btn nav-delivery-chip" id="nav-delivery-btn" type="button" title="Live Duty Dashboard"
           style="display: none;">
           <span class="nl-icon">🚚</span>
-          <span class="btn-label">Delivery Portal</span>
+          <span class="btn-label">Duty Dashboard</span>
+          <span class="nl-badge-free" id="nav-delivery-count" style="background: #059669;">0</span>
+        </button>
+        <button class="nav-btn nav-delivery-profile-chip" id="nav-delivery-profile-btn" type="button" title="Rider Profile &amp; Financial Wallet"
+          style="display: none;">
+          <span class="nl-icon">💳</span>
+          <span class="btn-label">Profile &amp; Wallet</span>
         </button>
         <button class="nav-btn help-btn" id="nav-help-btn" title="24x7 Customer Support">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -154,7 +165,12 @@
             <button class="user-dropdown-item" id="delivery-dashboard-btn" type="button"
               style="display: none; color: #059669; font-weight: 600;">
               <span style="font-size: 15px;">🚚</span>
-              Delivery Partner Portal
+              Duty Dashboard
+            </button>
+            <button class="user-dropdown-item" id="delivery-profile-menu-btn" type="button"
+              style="display: none; color: #065f46; font-weight: 600;">
+              <span style="font-size: 15px;">💳</span>
+              Profile &amp; Wallet
             </button>
             <button class="user-dropdown-item logout" id="logout-btn" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -926,6 +942,312 @@
             </form>
 
             <div class="profile-addresses-list" id="profile-addresses-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ────────── PAGE 1: PARTNER OTP SIGN-IN & ONBOARDING KYC (/partner/login) ────────── -->
+    <section class="page page-partner-login" id="page-partner-login">
+      <div class="partner-auth-shell">
+        <div class="partner-auth-card">
+          <div class="partner-auth-brand">
+            <span class="partner-brand-badge">KH</span>
+            <div>
+              <div class="partner-brand-title">KhaanaHub</div>
+              <div class="partner-brand-sub">Delivery Partner</div>
+            </div>
+          </div>
+
+          <h1 class="partner-auth-heading">Welcome Partner</h1>
+          <p class="partner-auth-desc">Sign in with your registered mobile number &amp; 6-digit OTP to start delivering.</p>
+
+          <div class="auth-alert" id="partner-auth-alert" style="display: none;"></div>
+
+          <form id="partner-otp-form" autocomplete="off">
+            <div class="partner-phone-group">
+              <span class="partner-phone-prefix">🇮🇳 +91</span>
+              <input type="tel" id="partner-otp-phone" class="partner-phone-input" inputmode="numeric" maxlength="10"
+                minlength="10" placeholder="Phone number" required />
+              <button type="button" id="partner-send-otp-btn" class="partner-send-otp-btn">Send OTP</button>
+            </div>
+
+            <div class="partner-otp-box-card">
+              <div class="partner-otp-title">Enter 6-digit OTP</div>
+              <div class="partner-otp-inputs" id="partner-otp-boxes">
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP Digit 1" />
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP Digit 2" />
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP Digit 3" />
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP Digit 4" />
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP Digit 5" />
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP Digit 6" />
+              </div>
+              <div class="partner-otp-resend-row">
+                <span id="partner-otp-hint">Use demo OTP <strong>123456</strong> or click Quick Demo below</span>
+                <button type="button" id="partner-resend-otp-btn" class="partner-resend-link">Resend OTP</button>
+              </div>
+              <button type="submit" id="partner-otp-login-btn" class="partner-login-submit-btn">Login</button>
+            </div>
+          </form>
+
+          <button type="button" id="partner-quick-demo-btn" class="partner-quick-demo-btn">
+            ⚡ Demo Partner Quick Login (Rohan Sharma)
+          </button>
+
+          <!-- Onboarding KYC Card -->
+          <div class="partner-kyc-card">
+            <div class="partner-kyc-title">Onboarding KYC</div>
+            <div class="partner-kyc-row">
+              <span>🪪 Aadhaar</span>
+              <span class="kyc-status verified">✓ Verified</span>
+            </div>
+            <div class="partner-kyc-row">
+              <span>🪪 Driving License</span>
+              <button type="button" id="partner-kyc-dl-btn" class="kyc-upload-btn">Upload</button>
+            </div>
+            <div class="partner-kyc-row">
+              <span>📄 RC (Vehicle Registration)</span>
+              <span class="kyc-status verified">✓ Verified</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ────────── PAGE 2: LIVE DUTY DASHBOARD (/partner/dashboard) ────────── -->
+    <section class="page page-partner-dashboard" id="page-partner-dashboard">
+      <div class="container profile-container">
+        <!-- Greeting + ONLINE / OFFLINE Duty Toggle Header -->
+        <div class="dp-dash-header-card">
+          <div class="dp-dash-user">
+            <div class="profile-avatar-lg delivery-avatar-lg" id="dp-avatar-lg">🚚</div>
+            <div>
+              <h1 class="dp-dash-greeting" id="dp-dash-greeting">Welcome, Rohan Sharma</h1>
+              <div class="dp-dash-meta">
+                <span class="dp-partner-id-pill" id="dp-partner-id-badge">ID: KH-9843</span>
+                <span>•</span>
+                <span>Active Shift: <strong id="dp-active-shift">4h 20m</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="dp-dash-header-actions">
+            <button type="button" class="dp-online-switch is-online" id="dp-duty-toggle-btn" title="Toggle Online / Offline Duty">
+              <span class="dp-switch-label" id="dp-duty-toggle-label">ONLINE</span>
+              <span class="dp-switch-knob"></span>
+            </button>
+            <button type="button" class="profile-action-btn" id="dp-goto-profile-btn">💳 Profile &amp; Wallet</button>
+          </div>
+        </div>
+
+        <!-- Today's Performance Mini-Chart Cards -->
+        <div class="dp-perf-section">
+          <div class="dp-perf-head">
+            <h2>Today's Performance</h2>
+            <span class="dp-perf-sub">Live shift metrics synced with MongoDB</span>
+          </div>
+          <div class="dp-perf-grid">
+            <div class="dp-perf-card">
+              <div class="dp-perf-top">
+                <span>Total Earnings</span>
+                <span class="dp-perf-icon">💰</span>
+              </div>
+              <div class="dp-perf-val" id="dp-stat-earnings">₹1,480</div>
+              <svg class="dp-sparkline" viewBox="0 0 180 42" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="dpSparkGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#10b981" stop-opacity="0.28" />
+                    <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <path d="M0,34 L25,28 L50,31 L75,18 L100,24 L125,12 L150,20 L180,6 L180,42 L0,42 Z" fill="url(#dpSparkGrad)" />
+                <polyline points="0,34 25,28 50,31 75,18 100,24 125,12 150,20 180,6" fill="none" stroke="#ff5200" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+
+            <div class="dp-perf-card">
+              <div class="dp-perf-top">
+                <span>Completed Trips</span>
+                <span class="dp-perf-icon">✅</span>
+              </div>
+              <div class="dp-perf-val" id="dp-stat-completed">0</div>
+              <svg class="dp-barchart" viewBox="0 0 180 42" aria-hidden="true">
+                <rect x="6" y="24" width="12" height="18" rx="4" fill="#d1fae5" />
+                <rect x="28" y="18" width="12" height="24" rx="4" fill="#a7f3d0" />
+                <rect x="50" y="12" width="12" height="30" rx="4" fill="#34d399" />
+                <rect x="72" y="20" width="12" height="22" rx="4" fill="#6ee7b7" />
+                <rect x="94" y="6" width="12" height="36" rx="4" fill="#059669" />
+                <rect x="116" y="10" width="12" height="32" rx="4" fill="#10b981" />
+                <rect x="138" y="16" width="12" height="26" rx="4" fill="#a7f3d0" />
+                <rect x="160" y="22" width="12" height="20" rx="4" fill="#d1fae5" />
+              </svg>
+            </div>
+
+            <div class="dp-perf-card">
+              <div class="dp-perf-top">
+                <span>COD Cash on Hand</span>
+                <span class="dp-perf-icon">💵</span>
+              </div>
+              <div class="dp-perf-val"><span id="dp-stat-cod">₹450</span> <small class="dp-cod-limit">/ ₹2,000</small></div>
+              <div class="dp-cod-bar-track">
+                <div class="dp-cod-bar-fill" id="dp-cod-bar-fill" style="width: 22.5%;"></div>
+              </div>
+              <button type="button" class="dp-deposit-btn" id="dp-deposit-cash-btn">Deposit Cash</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Delivery Route Map Card + Step-by-Step Controls -->
+        <div class="dp-active-card" id="dp-active-delivery-card">
+          <div class="dp-active-head">
+            <div>
+              <h2>Active Delivery</h2>
+              <span id="dp-active-order-id" class="dp-active-id-sub">Checking live dispatch…</span>
+            </div>
+            <span class="delivery-status-badge" id="dp-active-status-badge">NO ACTIVE ORDER</span>
+          </div>
+
+          <div class="dp-route-map-box" id="dp-route-map-box">
+            <svg class="dp-route-map-svg" viewBox="0 0 640 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="640" height="210" fill="#eef2f6" />
+              <path d="M0,45 L640,45 M0,115 L640,115 M0,175 L640,175 M110,0 L110,210 M270,0 L270,210 M430,0 L430,210 M560,0 L560,210" stroke="#ffffff" stroke-width="8" />
+              <path d="M35,195 Q210,130 340,105 T610,25" stroke="#dbeafe" stroke-width="14" fill="none" />
+              <path d="M155,62 C245,62 280,102 355,108 C430,114 475,152 535,148" stroke="#111827" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="155" cy="62" r="9" fill="#059669" stroke="#ffffff" stroke-width="3" />
+              <circle cx="535" cy="148" r="9" fill="#ff5200" stroke="#ffffff" stroke-width="3" />
+            </svg>
+            <div class="dp-route-floating-pill" id="dp-route-floating-pill">
+              <div class="dp-route-stop">
+                <span class="stop-dot pickup"></span>
+                <div>
+                  <strong id="dp-map-pickup-name">Pickup Restaurant</strong>
+                  <div id="dp-map-pickup-addr">Waiting for active order…</div>
+                </div>
+              </div>
+              <div class="dp-route-stop">
+                <span class="stop-dot drop"></span>
+                <div>
+                  <strong id="dp-map-drop-name">Customer Drop</strong>
+                  <div id="dp-map-drop-addr">—</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dp-active-items-bar" id="dp-active-items-bar" style="display: none;"></div>
+          <div id="dp-active-controls" class="dp-active-controls"></div>
+        </div>
+
+        <!-- Assigned & Recent Orders Queue -->
+        <div class="profile-section-card" id="dp-orders-section" style="margin-top: 20px;">
+          <div class="profile-card-header" style="flex-wrap: wrap; gap: 12px;">
+            <div>
+              <h2 class="profile-card-title">Dispatch Queue &amp; Order History</h2>
+              <p class="profile-card-sub">Update stages in real time — synced with Customer &amp; Admin trackers</p>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+              <button class="auth-tab dp-ws-tab active" data-dp-filter="active" type="button">📦 Active</button>
+              <button class="auth-tab dp-ws-tab" data-dp-filter="out_for_delivery" type="button">🛵 Out for Delivery</button>
+              <button class="auth-tab dp-ws-tab" data-dp-filter="delivery_issue" type="button">⚠️ Issues</button>
+              <button class="auth-tab dp-ws-tab" data-dp-filter="delivered" type="button">✅ Delivered</button>
+              <button class="auth-tab dp-ws-tab" data-dp-filter="all" type="button">All</button>
+              <button class="admin-btn-refresh" id="dp-refresh-orders" type="button">🔄 Refresh</button>
+            </div>
+          </div>
+          <div id="dp-orders-list" style="display: flex; flex-direction: column; gap: 12px; margin-top: 14px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ────────── PAGE 3: RIDER PROFILE & FINANCIAL WALLET (/partner/profile) ────────── -->
+    <section class="page page-partner-profile" id="page-partner-profile">
+      <div class="container profile-container">
+        <div class="dp-wallet-grid">
+          <!-- Left Column: Rider Profile Summary + Digital ID Gate Pass QR -->
+          <div class="dp-wallet-col">
+            <div class="profile-section-card">
+              <div class="profile-card-header">
+                <h2 class="profile-card-title">Rider Profile</h2>
+                <button type="button" class="profile-action-btn" id="dp-back-dash-btn">← Duty Dashboard</button>
+              </div>
+              <div class="dp-rider-summary">
+                <div class="profile-avatar-lg delivery-avatar-lg" id="dp-prof-avatar">🚚</div>
+                <div>
+                  <h3 class="dp-rider-name" id="dp-prof-name">Rohan Sharma</h3>
+                  <div class="dp-rider-sub">
+                    <span class="dp-partner-id-pill" id="dp-prof-id">ID: KH-9843</span>
+                    <span class="dp-rating-chip" id="dp-prof-rating">4.9 ★</span>
+                  </div>
+                  <div class="dp-rider-vehicle">Active Vehicle: <strong id="dp-prof-vehicle">Honda Activa EV (DL-01-EV-4821)</strong></div>
+                  <div class="dp-rider-zone">Zone: <strong id="dp-prof-zone">Delhi NCR (Connaught Place &amp; Central)</strong></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Digital ID Gate Pass QR Code -->
+            <div class="profile-section-card">
+              <div class="profile-card-header">
+                <div>
+                  <h2 class="profile-card-title">Digital ID Gate Pass</h2>
+                  <p class="profile-card-sub">Show at restaurant pickup counters for instant verification</p>
+                </div>
+              </div>
+              <div class="dp-gate-pass-box">
+                <div class="dp-qr-wrap" id="dp-qr-code" aria-label="Digital ID Gate Pass QR Code"></div>
+                <div class="dp-kyc-badges-col">
+                  <div class="dp-kyc-verified-pill">🛡️ KYC Verified</div>
+                  <div class="dp-kyc-item"><span>🪪 Aadhaar</span><strong class="verified">✓ Verified</strong></div>
+                  <div class="dp-kyc-item"><span>🪪 Driving License</span><strong class="verified" id="dp-prof-kyc-dl">✓ Verified</strong></div>
+                  <div class="dp-kyc-item"><span>📄 Vehicle RC</span><strong class="verified">✓ Verified</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Earnings & Payout Ledger + Partner Account Info -->
+          <div class="dp-wallet-col">
+            <div class="profile-section-card">
+              <div class="profile-card-header">
+                <div>
+                  <h2 class="profile-card-title">Earnings &amp; Payout Ledger</h2>
+                  <p class="profile-card-sub">Real-time breakdown of your shift earnings &amp; bank payouts</p>
+                </div>
+              </div>
+
+              <div class="dp-ledger-list">
+                <div class="dp-ledger-row">
+                  <span>🛵 Trip fare</span>
+                  <strong id="dp-ledger-fare">₹1,480</strong>
+                </div>
+                <div class="dp-ledger-row">
+                  <span>⚡ Surge Pay</span>
+                  <strong id="dp-ledger-surge">₹70.00</strong>
+                </div>
+                <div class="dp-ledger-row">
+                  <span>🎁 Customer Tips</span>
+                  <strong id="dp-ledger-tips">₹20</strong>
+                </div>
+                <div class="dp-ledger-row total">
+                  <span>Withdrawable Wallet Balance</span>
+                  <strong id="dp-ledger-balance">₹1,480</strong>
+                </div>
+              </div>
+
+              <button type="button" id="dp-withdraw-btn" class="dp-withdraw-cta">Withdraw to Bank</button>
+            </div>
+
+            <div class="profile-section-card">
+              <div class="profile-card-header">
+                <h2 class="profile-card-title">Partner Account Details</h2>
+                <button type="button" class="profile-action-btn danger" id="dp-signout-btn">🚪 Logout</button>
+              </div>
+              <div class="profile-info-grid">
+                <div class="profile-info-item"><span class="pi-label">Full Name</span><strong class="pi-val" id="dp-info-name">Rohan Sharma</strong></div>
+                <div class="profile-info-item"><span class="pi-label">Mobile Number</span><strong class="pi-val" id="dp-info-phone">+91 9876511111</strong></div>
+                <div class="profile-info-item"><span class="pi-label">Email Address</span><strong class="pi-val" id="dp-info-email">delivery@khaanahub.com</strong></div>
+                <div class="profile-info-item"><span class="pi-label">Member Since</span><strong class="pi-val" id="dp-info-since">—</strong></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1783,7 +2105,7 @@
   <!-- ═══════════════════════ TOAST ═══════════════════════ -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="js/app.js?v=21"></script>
+  <script src="js/app.js?v=22"></script>
   <script src="js/ui-enhance.js?v=1" defer></script>
   <script src="js/ai-assistant.js?v=1" defer></script>
 </body>

@@ -68,15 +68,127 @@ router.get('/orders', requireDelivery, async (req, res) => {
       totalAmount: o.pricing?.grandTotal ?? o.totalAmount ?? 0,
     }));
 
+    const deliveredOrders = orders.filter((o) => o.orderStatus === 'delivered');
+    const tripFare = deliveredOrders.reduce(
+      (sum, o) => sum + Math.max(45, Number(o.pricing?.deliveryFee || 45)),
+      0
+    );
+    const surgePay = deliveredOrders.length * 15;
+    const tips = deliveredOrders.length * 20;
+    const dp = req.deliveryUser.deliveryProfile || {};
+    const walletBalance = typeof dp.walletBalance === 'number' ? dp.walletBalance : (1480 + tripFare + surgePay + tips);
+    const codCashOnHand = typeof dp.codCashOnHand === 'number' ? dp.codCashOnHand : 450;
+
     const stats = {
       total: orders.length,
       active: orders.filter((o) => !['delivered', 'cancelled'].includes(o.orderStatus)).length,
       outForDelivery: orders.filter((o) => o.orderStatus === 'out_for_delivery').length,
       issues: orders.filter((o) => o.orderStatus === 'delivery_issue').length,
-      delivered: orders.filter((o) => o.orderStatus === 'delivered').length,
+      delivered: deliveredOrders.length,
+      tripFare: tripFare || 1480,
+      surgePay: surgePay || 70,
+      tips: tips || 20,
+      todaysEarnings: (tripFare + surgePay + tips) || walletBalance,
+      walletBalance,
+      codCashOnHand,
     };
 
-    res.json({ success: true, count: orders.length, stats, data: orders });
+    const deliveryProfile = {
+      partnerId: dp.partnerId || `KH-${String(req.deliveryUser._id).slice(-4).toUpperCase()}`,
+      isOnDuty: dp.isOnDuty !== undefined ? Boolean(dp.isOnDuty) : true,
+      vehicleType: dp.vehicleType || 'Honda Activa EV',
+      vehicleNumber: dp.vehicleNumber || 'DL-01-EV-4821',
+      assignedZone: dp.assignedZone || 'Delhi NCR (Connaught Place & Central)',
+      rating: dp.rating || 4.9,
+      walletBalance,
+      codCashOnHand,
+      kyc: dp.kyc || { aadhaar: 'verified', drivingLicense: 'verified', rc: 'verified' },
+    };
+
+    res.json({ success: true, count: orders.length, stats, deliveryProfile, data: orders });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * POST /api/delivery/deposit-cash
+ * Clear COD Cash on Hand after depositing at hub/UPI
+ */
+router.post('/deposit-cash', requireDelivery, async (req, res) => {
+  try {
+    const user = await User.findById(req.deliveryUser._id);
+    if (!user) return res.status(404).json({ success: false, error: 'User not found' });
+    if (!user.deliveryProfile) user.deliveryProfile = {};
+    const deposited = Number(user.deliveryProfile.codCashOnHand || 0);
+    user.deliveryProfile.codCashOnHand = 0;
+    user.markModified('deliveryProfile');
+    await user.save();
+    res.json({
+      success: true,
+      message: `₹${deposited} COD cash deposited successfully!`,
+      deliveryProfile: user.deliveryProfile,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * POST /api/delivery/withdraw
+ * Withdraw wallet earnings to linked bank account
+ */
+router.post('/withdraw', requireDelivery, async (req, res) => {
+  try {
+    const user = await User.findById(req.deliveryUser._id);
+    if (!user) return res.status(404).json({ success: false, error: 'User not found' });
+    if (!user.deliveryProfile) user.deliveryProfile = {};
+    const amt = Number(user.deliveryProfile.walletBalance || 0);
+    if (amt <= 0) {
+      return res.status(400).json({ success: false, error: 'No withdrawable balance available' });
+    }
+    user.deliveryProfile.walletBalance = 0;
+    user.markModified('deliveryProfile');
+    await user.save();
+    res.json({
+      success: true,
+      withdrawnAmount: amt,
+      message: `₹${amt} payout initiated to your linked bank account!`,
+      deliveryProfile: user.deliveryProfile,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * PATCH /api/delivery/duty
+ * Toggle or set Online / Offline duty status for the signed-in Delivery Partner
+ */
+router.patch('/duty', requireDelivery, async (req, res) => {
+  try {
+    const user = await User.findById(req.deliveryUser._id);
+    if (!user) return res.status(404).json({ success: false, error: 'User not found' });
+
+    if (!user.deliveryProfile) user.deliveryProfile = {};
+    if (!user.deliveryProfile.partnerId) {
+      user.deliveryProfile.partnerId = `KH-DP-${String(user._id).slice(-4).toUpperCase()}`;
+    }
+
+    const nextDuty =
+      typeof req.body?.isOnDuty === 'boolean'
+        ? req.body.isOnDuty
+        : !(user.deliveryProfile.isOnDuty !== false);
+
+    user.deliveryProfile.isOnDuty = nextDuty;
+    user.markModified('deliveryProfile');
+    await user.save();
+
+    res.json({
+      success: true,
+      message: nextDuty ? 'You are now ONLINE and ready for deliveries' : 'You are now OFFLINE',
+      deliveryProfile: user.deliveryProfile,
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -143,6 +255,22 @@ router.patch('/orders/:id/status', requireDelivery, async (req, res) => {
     });
 
     await order.save();
+
+    // Update rider wallet & COD cash when an order is marked delivered
+    if (status === 'delivered') {
+      const rider = await User.findById(req.deliveryUser._id);
+      if (rider) {
+        if (!rider.deliveryProfile) rider.deliveryProfile = {};
+        const fareEarned = Math.max(45, Number(order.pricing?.deliveryFee || 45)) + 35;
+        rider.deliveryProfile.walletBalance = Number(rider.deliveryProfile.walletBalance || 0) + fareEarned;
+        if (order.paymentDetails?.method === 'COD') {
+          rider.deliveryProfile.codCashOnHand = Number(rider.deliveryProfile.codCashOnHand || 0) + Number(order.pricing?.grandTotal || 0);
+        }
+        rider.markModified('deliveryProfile');
+        await rider.save();
+      }
+    }
+
     await order.populate('restaurantId', 'name slug city address landmark deliveryTimeMinutes images');
     await order.populate('customerId', 'name email phone');
     await order.populate('deliveryPartnerId', 'name phone');

@@ -1009,10 +1009,32 @@
   }
 
   // ─── Boot ──────────────────────────────────────────────────────────────────
+  function syncRoleVisibility() {
+    const host = document.getElementById('khaanahub-ai-root');
+    if (!host) return;
+    let isDelivery = false;
+    try {
+      const u = JSON.parse(localStorage.getItem('kh_user') || 'null');
+      const r = String(u?.role || '').toLowerCase();
+      isDelivery = Boolean(localStorage.getItem('kh_token')) && (r === 'delivery' || r === 'delivery_partner');
+    } catch (_) {}
+    host.style.display = isDelivery ? 'none' : '';
+    const banner = document.getElementById('kh-ai-sync-banner');
+    if (banner && isDelivery) banner.remove();
+  }
+
   function init() {
     injectScopedSyncStyles();
     mountShadowWidget();
     setupDOMObservers();
+    syncRoleVisibility();
+
+    // Re-check visibility whenever auth UI updates navbar
+    const navDeliveryBtn = document.getElementById('nav-delivery-btn');
+    if (navDeliveryBtn) {
+      new MutationObserver(syncRoleVisibility).observe(navDeliveryBtn, { attributes: true, attributeFilter: ['style'] });
+    }
+    window.addEventListener('storage', syncRoleVisibility);
   }
 
   if (document.readyState === 'loading') {

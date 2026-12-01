@@ -137,6 +137,22 @@ const UserSchema = new Schema(
 
     isActive: { type: Boolean, default: true },
     lastLoginAt: { type: Date },
+
+    deliveryProfile: {
+      partnerId: { type: String, default: '' },
+      isOnDuty: { type: Boolean, default: true },
+      vehicleType: { type: String, default: 'Honda Activa EV' },
+      vehicleNumber: { type: String, default: 'DL-01-EV-4821' },
+      assignedZone: { type: String, default: 'Delhi NCR (Connaught Place & Central)' },
+      rating: { type: Number, default: 4.9 },
+      walletBalance: { type: Number, default: 1480 },
+      codCashOnHand: { type: Number, default: 450 },
+      kyc: {
+        aadhaar: { type: String, default: 'verified' },
+        drivingLicense: { type: String, default: 'verified' },
+        rc: { type: String, default: 'verified' },
+      },
+    },
   },
   {
     timestamps: true, // createdAt, updatedAt
