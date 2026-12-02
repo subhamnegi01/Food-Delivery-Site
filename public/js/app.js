@@ -2204,6 +2204,13 @@
     // Form handlers
     $('#login-form')?.addEventListener('submit', handleLogin);
     $('#signup-form')?.addEventListener('submit', handleSignup);
+    $('#signup-role')?.addEventListener('change', (e) => {
+      const r = e.target.value;
+      const notice = $('#signup-role-notice');
+      const delivFields = $('#signup-delivery-fields');
+      if (notice) notice.style.display = (r === 'delivery' || r === 'admin') ? 'block' : 'none';
+      if (delivFields) delivFields.style.display = r === 'delivery' ? 'grid' : 'none';
+    });
 
     // Role switcher in Sign In form
     $$('.auth-role-pill').forEach((pill) => {
@@ -2372,6 +2379,9 @@
     const phone = $('#signup-phone').value.replace(/\D/g, '').trim();
     const password = $('#signup-password').value;
     const role = $('#signup-role')?.value || 'customer';
+    const vehicleType = ($('#signup-vehicle-type')?.value || '').trim();
+    const vehicleNumber = ($('#signup-vehicle-number')?.value || '').trim();
+    const assignedZone = ($('#signup-zone')?.value || '').trim();
     const btn = $('#signup-submit-btn');
 
     if (!GMAIL_REGEX.test(email)) {
@@ -2393,8 +2403,27 @@
 
       const res = await apiFetch('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ name, email, phone, password, role }),
+        body: JSON.stringify({
+          name,
+          email,
+          phone,
+          password,
+          role,
+          ...(role === 'delivery' ? { vehicleType, vehicleNumber, assignedZone } : {}),
+        }),
       });
+
+      if (res.pendingApproval || !res.token) {
+        $('#signup-form')?.reset();
+        if ($('#signup-role-notice')) $('#signup-role-notice').style.display = 'none';
+        if ($('#signup-delivery-fields')) $('#signup-delivery-fields').style.display = 'none';
+        setAuthAlert(
+          res.message || 'Your request has been sent to an existing Platform Admin for approval.',
+          'success'
+        );
+        showToast('⏳ Account request sent to Platform Admin for approval!');
+        return;
+      }
 
       state.user = res.user;
       state.token = res.token;
@@ -3073,6 +3102,7 @@
       loadAdminRestaurants();
       loadAdminOrders();
       loadAdminUsers();
+      loadAdminApprovals();
     };
 
     const closeAdminModal = () => {
@@ -3086,7 +3116,7 @@
     adminOverlay?.addEventListener('click', closeAdminModal);
 
     // Tab switching
-    const tabs = ['overview', 'restaurants', 'orders', 'users', 'add'];
+    const tabs = ['overview', 'restaurants', 'orders', 'users', 'approvals', 'add'];
     tabs.forEach((tab) => {
       $(`#admin-tab-${tab}`)?.addEventListener('click', () => {
         tabs.forEach((t) => {
@@ -3098,11 +3128,13 @@
         if (tab === 'restaurants') loadAdminRestaurants();
         if (tab === 'orders') loadAdminOrders();
         if (tab === 'users') loadAdminUsers();
+        if (tab === 'approvals') loadAdminApprovals();
       });
     });
 
     $('#admin-quick-add-btn')?.addEventListener('click', () => $(`#admin-tab-add`)?.click());
     $('#admin-quick-users-btn')?.addEventListener('click', () => $(`#admin-tab-users`)?.click());
+    $('#admin-quick-approvals-btn')?.addEventListener('click', () => $(`#admin-tab-approvals`)?.click());
     $('#admin-quick-orders-btn')?.addEventListener('click', () => $(`#admin-tab-orders`)?.click());
 
     // Re-seed database
@@ -3410,6 +3442,8 @@
               <div style="font-weight: 700; color: var(--text-primary); font-size: 13.5px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                 ${isVipActive ? `<span class="admin-vip-badge" title="${vipExpiryTitle}" style="font-size: 10.5px; font-weight: 800; background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; padding: 2px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 3px; letter-spacing: 0.3px; box-shadow: 0 1px 2px rgba(217, 119, 6, 0.25);">👑 VIP</span>` : ''}
                 <span>${u.name}</span>
+                ${u.accountStatus === 'pending' ? '<span style="font-size: 10px; font-weight: 700; background: #fef3c7; color: #b45309; padding: 1px 6px; border-radius: 999px;">⏳ PENDING</span>' : ''}
+                ${u.accountStatus === 'rejected' ? '<span style="font-size: 10px; font-weight: 700; background: #fee2e2; color: #b91c1c; padding: 1px 6px; border-radius: 999px;">❌ REJECTED</span>' : ''}
                 ${isSelf ? '<span style="font-size: 10px; background: #fef3c7; color: #92400e; padding: 1px 6px; border-radius: 999px;">YOU</span>' : ''}
               </div>
               <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
@@ -3467,6 +3501,82 @@
       });
     } catch (err) {
       list.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-muted);">Could not load users list</div>';
+    }
+  }
+
+  async function loadAdminApprovals() {
+    const list = $('#admin-approvals-list');
+    const badge = $('#admin-approvals-badge');
+    const countLbl = $('#admin-approvals-count-label');
+    try {
+      const res = await apiFetch('/admin/approvals');
+      const applicants = Array.isArray(res?.data) ? res.data : [];
+
+      if (badge) {
+        badge.textContent = applicants.length;
+        badge.style.display = applicants.length > 0 ? 'inline-block' : 'none';
+      }
+      if (countLbl) {
+        countLbl.textContent = `${applicants.length} pending`;
+      }
+      if (!list) return;
+
+      if (applicants.length === 0) {
+        list.innerHTML = '<div style="padding: 28px; text-align: center; color: var(--text-muted); background: #f8f9fc; border-radius: 12px; border: 1px solid var(--border-subtle);">✅ No pending Delivery Partner or Platform Admin requests right now.</div>';
+        return;
+      }
+
+      list.innerHTML = applicants.map((u) => {
+        const isDeliv = u.role === 'delivery' || u.role === 'delivery_partner';
+        const roleBadge = isDeliv
+          ? '<span style="font-size: 11px; font-weight: 700; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 999px;">🚚 Delivery Partner</span>'
+          : '<span style="font-size: 11px; font-weight: 700; background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; padding: 2px 8px; border-radius: 999px;">🛡️ Platform Admin</span>';
+        const dp = u.deliveryProfile || {};
+        const vehicleLine = isDeliv
+          ? `<div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 4px;">🛵 ${escapeHtml(dp.vehicleType || 'Electric Scooter')} (${escapeHtml(dp.vehicleNumber || '—')}) • 📍 ${escapeHtml(dp.assignedZone || 'Central Zone')} • ID: <strong>${escapeHtml(dp.partnerId || '—')}</strong></div>`
+          : '';
+        const appliedAt = u.createdAt ? new Date(u.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Just now';
+
+        return `
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px; background: #fff; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 12px;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <strong style="font-size: 14px; color: var(--text-primary);">${escapeHtml(u.name)}</strong>
+                ${roleBadge}
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">
+                ✉️ ${escapeHtml(u.email)} • 📱 ${escapeHtml(u.phone || '—')} • 🕒 ${escapeHtml(appliedAt)}
+              </div>
+              ${vehicleLine}
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button type="button" class="admin-approve-btn" data-id="${u._id}" data-action="approve" style="border: none; background: #10b981; color: #fff; font-weight: 700; font-size: 12px; padding: 7px 14px; border-radius: 8px; cursor: pointer;">✅ Approve</button>
+              <button type="button" class="admin-reject-btn" data-id="${u._id}" data-action="reject" style="border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-weight: 700; font-size: 12px; padding: 7px 12px; border-radius: 8px; cursor: pointer;">❌ Reject</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-action]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.id;
+          const action = btn.dataset.action;
+          btn.disabled = true;
+          try {
+            const res = await apiFetch(`/admin/users/${id}/approval`, {
+              method: 'PATCH',
+              body: JSON.stringify({ action }),
+            });
+            showToast(action === 'approve' ? `✅ ${res.message}` : `❌ ${res.message}`);
+            await Promise.all([loadAdminApprovals(), loadAdminUsers(), loadAdminStats()]);
+          } catch (err) {
+            showToast(`❌ ${err.message || 'Could not update approval'}`, 'error');
+            btn.disabled = false;
+          }
+        });
+      });
+    } catch (err) {
+      if (list) list.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-muted);">Could not load pending approvals</div>';
     }
   }
 

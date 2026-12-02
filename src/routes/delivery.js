@@ -53,6 +53,9 @@ async function requireDelivery(req, res, next) {
     if (!user || !['delivery', 'delivery_partner', 'admin'].includes(role)) {
       return res.status(403).json({ success: false, error: 'Delivery Partner privileges required' });
     }
+    if (user.accountStatus === 'pending' || user.accountStatus === 'rejected') {
+      return res.status(403).json({ success: false, error: 'Your account is not approved for active duty' });
+    }
     req.deliveryUser = user;
     next();
   } catch (err) {

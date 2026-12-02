@@ -44,6 +44,7 @@ router.get('/stats', requireAdmin, async (req, res) => {
       activeRestaurants,
       totalMenuItems,
       totalUsers,
+      pendingApprovals,
       totalOrders,
       uniqueCities,
     ] = await Promise.all([
@@ -51,6 +52,7 @@ router.get('/stats', requireAdmin, async (req, res) => {
       Restaurant.countDocuments({ isAcceptingOrders: true }),
       MenuItem.countDocuments(),
       User.countDocuments(),
+      User.countDocuments({ accountStatus: 'pending' }),
       Order.countDocuments(),
       Restaurant.distinct('city'),
     ]);
@@ -62,6 +64,7 @@ router.get('/stats', requireAdmin, async (req, res) => {
         activeRestaurants,
         totalMenuItems,
         totalUsers,
+        pendingApprovals,
         totalOrders,
         totalCities: uniqueCities.length,
         cities: uniqueCities,
@@ -202,11 +205,73 @@ function hashPassword(password) {
 router.get('/users', requireAdmin, async (req, res) => {
   try {
     const users = await User.find()
-      .select('name email phone role createdAt lastLoginAt isActive isGoldVip goldVipExpiresAt')
+      .select('name email phone role accountStatus deliveryProfile approvalReviewedAt approvalReviewedBy createdAt lastLoginAt isActive isGoldVip goldVipExpiresAt')
       .sort({ createdAt: -1 })
       .lean();
 
-    res.json({ success: true, count: users.length, data: users });
+    const pendingCount = users.filter((u) => u.accountStatus === 'pending').length;
+    res.json({ success: true, count: users.length, pendingCount, data: users });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * GET /api/admin/approvals
+ * List pending Delivery Partner & Platform Admin account approval requests
+ */
+router.get('/approvals', requireAdmin, async (req, res) => {
+  try {
+    const pendingUsers = await User.find({ accountStatus: 'pending' })
+      .select('name email phone role accountStatus deliveryProfile createdAt')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.json({ success: true, count: pendingUsers.length, data: pendingUsers });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * PATCH /api/admin/users/:id/approval
+ * Approve or Reject a pending Delivery Partner / Platform Admin account
+ */
+router.patch('/users/:id/approval', requireAdmin, async (req, res) => {
+  try {
+    const { action, accountStatus } = req.body || {};
+    const nextStatus =
+      action === 'approve' || accountStatus === 'approved'
+        ? 'approved'
+        : action === 'reject' || accountStatus === 'rejected'
+          ? 'rejected'
+          : null;
+
+    if (!nextStatus) {
+      return res.status(400).json({ success: false, error: 'Invalid approval action. Use approve or reject.' });
+    }
+
+    const user = await User.findById(req.params.id);
+    if (!user) {
+      return res.status(404).json({ success: false, error: 'Applicant account not found' });
+    }
+
+    user.accountStatus = nextStatus;
+    user.approvalReviewedAt = new Date();
+    user.approvalReviewedBy = req.user?.email || 'Platform Admin';
+    await user.save();
+
+    res.json({
+      success: true,
+      message: `${user.name} (${user.role}) has been ${nextStatus}.`,
+      data: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        accountStatus: user.accountStatus,
+      },
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

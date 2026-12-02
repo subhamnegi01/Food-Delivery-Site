@@ -1325,6 +1325,23 @@
           <option value="delivery">Delivery Partner (Deliver Orders)</option>
           <option value="admin">Platform Admin (Full Access)</option>
         </select>
+        <small id="signup-role-notice" style="display: none; margin-top: 6px; padding: 7px 10px; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 11.5px; font-weight: 600;">
+          ⏳ New Delivery Partner &amp; Platform Admin accounts require approval from an existing Admin before first sign-in.
+        </small>
+      </div>
+      <div id="signup-delivery-fields" style="display: none; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px;">
+        <div class="form-group" style="margin-bottom: 6px;">
+          <label class="form-label" for="signup-vehicle-type">Vehicle Type</label>
+          <input type="text" class="form-input" id="signup-vehicle-type" placeholder="Honda Activa EV" />
+        </div>
+        <div class="form-group" style="margin-bottom: 6px;">
+          <label class="form-label" for="signup-vehicle-number">Vehicle Number</label>
+          <input type="text" class="form-input" id="signup-vehicle-number" placeholder="DL-01-EV-4821" />
+        </div>
+        <div class="form-group" style="grid-column: span 2; margin-bottom: 6px;">
+          <label class="form-label" for="signup-zone">Preferred Delivery Zone / City</label>
+          <input type="text" class="form-input" id="signup-zone" placeholder="Delhi NCR (Connaught Place & Central)" />
+        </div>
       </div>
       <div class="form-group">
         <label class="form-label" for="signup-phone">Phone Number (10 digits)</label>
@@ -1777,6 +1794,10 @@
       <button class="auth-tab" id="admin-tab-restaurants" type="button" data-tab="restaurants">🏪 Restaurants</button>
       <button class="auth-tab" id="admin-tab-orders" type="button" data-tab="orders">📦 Live Orders</button>
       <button class="auth-tab" id="admin-tab-users" type="button" data-tab="users">👥 Users</button>
+      <button class="auth-tab" id="admin-tab-approvals" type="button" data-tab="approvals" style="display: inline-flex; align-items: center; gap: 6px;">
+        ⏳ Approvals
+        <span id="admin-approvals-badge" style="background: #f59e0b; color: #fff; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; display: none;">0</span>
+      </button>
       <button class="auth-tab" id="admin-tab-add" type="button" data-tab="add">➕ Add Restaurant</button>
     </div>
 
@@ -1840,6 +1861,9 @@
           </button>
           <button type="button" class="admin-btn-action outline" id="admin-quick-users-btn">
             👥 Manage Users
+          </button>
+          <button type="button" class="admin-btn-action outline" id="admin-quick-approvals-btn" style="color: #b45309; border-color: #fde68a;">
+            ⏳ Pending Approvals
           </button>
           <button type="button" class="admin-btn-action outline" id="admin-quick-orders-btn">
             📦 View Orders
@@ -1929,6 +1953,22 @@
         </div>
         <div id="admin-users-list"
           style="display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- Tab 5: Pending Account Approvals -->
+      <div id="admin-view-approvals" class="admin-view" style="display: none;">
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px;">
+          <div>
+            <h4 style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 0;">Pending Account Approvals</h4>
+            <p style="font-size: 12px; color: var(--text-muted); margin: 2px 0 0;">Approve or reject new Delivery Partner and Platform Admin sign-up requests</p>
+          </div>
+          <span id="admin-approvals-count-label" style="font-size: 12px; font-weight: 700; color: #b45309; background: #fef3c7; padding: 4px 10px; border-radius: 999px;">0 pending</span>
+        </div>
+        <div id="admin-approvals-list"
+          style="display: flex; flex-direction: column; gap: 10px; max-height: 390px; overflow-y: auto;">
           <!-- Dynamically populated -->
         </div>
       </div>
@@ -2037,7 +2077,7 @@
   <!-- ═══════════════════════ TOAST ═══════════════════════ -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="js/app.js?v=25"></script>
+  <script src="js/app.js?v=26"></script>
   <script src="js/ui-enhance.js?v=1" defer></script>
   <script src="js/ai-assistant.js?v=2" defer></script>
 </body>

@@ -136,6 +136,14 @@ const UserSchema = new Schema(
     },
 
     isActive: { type: Boolean, default: true },
+    accountStatus: {
+      type: String,
+      enum: ['approved', 'pending', 'rejected'],
+      default: 'approved',
+      index: true,
+    },
+    approvalReviewedAt: { type: Date, default: null },
+    approvalReviewedBy: { type: String, default: '' },
     lastLoginAt: { type: Date },
 
     deliveryProfile: {

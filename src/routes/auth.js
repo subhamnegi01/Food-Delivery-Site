@@ -37,6 +37,7 @@ function serializeUser(user) {
     email: user.email,
     phone: user.phone,
     role: user.role,
+    accountStatus: user.accountStatus || 'approved',
     avatar: user.avatar || '',
     addresses: Array.isArray(user.addresses)
       ? user.addresses.map((a) => ({
@@ -73,6 +74,14 @@ async function authenticateUser(req, res) {
     const user = await User.findById(payload.id);
     if (!user) {
       res.status(404).json({ success: false, error: 'User not found' });
+      return null;
+    }
+    if (user.accountStatus === 'pending') {
+      res.status(403).json({ success: false, error: 'Your account is pending approval from a Platform Admin' });
+      return null;
+    }
+    if (user.accountStatus === 'rejected') {
+      res.status(403).json({ success: false, error: 'Your account registration request was rejected by a Platform Admin' });
       return null;
     }
     return user;
@@ -117,30 +126,49 @@ router.post('/register', async (req, res) => {
       (reqRole === 'admin' || cleanEmail.includes('admin')) ? 'admin' :
       (reqRole === 'delivery' || reqRole === 'delivery_partner') ? 'delivery' :
       'customer';
+    const requiresApproval = assignedRole === 'delivery' || assignedRole === 'admin';
+    const accountStatus = requiresApproval ? 'pending' : 'approved';
     const passwordHash = hashPassword(password);
+    const vehicleType = String(req.body.vehicleType || '').trim() || 'Electric Scooter';
+    const vehicleNumber = String(req.body.vehicleNumber || '').trim() || 'DL-01-EV-4821';
+    const assignedZone = String(req.body.assignedZone || '').trim() || 'Delhi NCR (Central Zone)';
+
     const user = await User.create({
       name: name.trim(),
       email: cleanEmail,
       phone: cleanPhone,
       passwordHash,
       role: assignedRole,
+      accountStatus,
       addresses: [],
       ...(assignedRole === 'delivery' ? {
         deliveryProfile: {
-          partnerId: `KH-DP-${Math.floor(1000 + Math.random() * 9000)}`,
+          partnerId: `KH-${Math.floor(1000 + Math.random() * 9000)}`,
           isOnDuty: true,
-          vehicleType: 'Electric Scooter',
-          vehicleNumber: 'DL-01-EV-4821',
-          assignedZone: 'Delhi NCR (Central Zone)',
+          vehicleType,
+          vehicleNumber,
+          assignedZone,
           rating: 4.9,
         },
       } : {}),
     });
 
+    if (requiresApproval) {
+      const roleLabel = assignedRole === 'admin' ? 'Platform Admin' : 'Delivery Partner';
+      return res.status(201).json({
+        success: true,
+        pendingApproval: true,
+        message: `Your request for a ${roleLabel} account has been sent to an existing Platform Admin for approval. You can sign in once approved.`,
+        token: null,
+        user: serializeUser(user),
+      });
+    }
+
     const token = makeToken(user);
 
     res.status(201).json({
       success: true,
+      pendingApproval: false,
       message: 'Account created successfully',
       token,
       user: serializeUser(user),
@@ -222,6 +250,21 @@ router.post('/login', async (req, res) => {
     const isMatch = verifyPassword(password, user.passwordHash);
     if (!isMatch) {
       return res.status(401).json({ success: false, error: 'Invalid credentials' });
+    }
+
+    if (user.accountStatus === 'pending') {
+      return res.status(403).json({
+        success: false,
+        code: 'ACCOUNT_PENDING',
+        error: 'Your account is pending approval from a Platform Admin. You can sign in once an existing admin approves your request.',
+      });
+    }
+    if (user.accountStatus === 'rejected') {
+      return res.status(403).json({
+        success: false,
+        code: 'ACCOUNT_REJECTED',
+        error: 'Your account registration request was rejected by a Platform Admin.',
+      });
     }
 
     user.lastLoginAt = new Date();
