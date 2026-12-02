@@ -1494,9 +1494,11 @@
     return r === 'delivery' || r === 'delivery_partner';
   }
 
+  const INFO_PAGES = ['about', 'help', 'terms', 'privacy', 'cookies'];
+
   function showPage(page, options = {}) {
     if (page === 'delivery' || page === 'partner-login') page = 'partner-dashboard';
-    if (isDeliveryRole() && page !== 'partner-dashboard' && page !== 'partner-profile') {
+    if (isDeliveryRole() && page !== 'partner-dashboard' && page !== 'partner-profile' && !INFO_PAGES.includes(page)) {
       page = 'partner-dashboard';
     }
     if (!isDeliveryRole() && (page === 'partner-dashboard' || page === 'partner-profile')) {
@@ -1544,7 +1546,9 @@
                   ? '#partner/dashboard'
                   : page === 'partner-profile'
                     ? '#partner/profile'
-                    : window.location.pathname + window.location.search;
+                    : INFO_PAGES.includes(page)
+                      ? `#${page}`
+                      : window.location.pathname + window.location.search;
       const curState = window.history.state || { page: 'home', idx: 0 };
       const nextIdx = (typeof curState.idx === 'number' ? curState.idx : 0) + 1;
       const nextState =
@@ -1556,7 +1560,7 @@
               ? { page: 'orders', prev: prevPage, idx: nextIdx }
               : page === 'profile'
                 ? { page: 'profile', prev: prevPage, idx: nextIdx }
-                : (page === 'partner-dashboard' || page === 'partner-profile')
+                : (page === 'partner-dashboard' || page === 'partner-profile' || INFO_PAGES.includes(page))
                   ? { page, prev: prevPage, idx: nextIdx }
                   : { page: 'home', idx: nextIdx };
 
@@ -1696,6 +1700,13 @@
         openAuthModal('login');
         document.querySelector('.auth-role-pill[data-login-role="delivery"]')?.click();
       }
+      return;
+    }
+
+    if (INFO_PAGES.includes(st?.page) || INFO_PAGES.includes(hash.replace(/^#/, ''))) {
+      const targetInfo = INFO_PAGES.includes(st?.page) ? st.page : hash.replace(/^#/, '');
+      showPage(targetInfo, { skipHistory: true });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
@@ -5731,6 +5742,79 @@
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
+  //  FOOTER INFO PAGES (About Us, Help Centre, Terms, Privacy, Cookie Policy)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  function initInfoPages() {
+    $$('[data-info-page]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = link.dataset.infoPage;
+        if (INFO_PAGES.includes(target)) {
+          showPage(target);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    });
+
+    $$('[data-go-home]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        showPage(isDeliveryRole() ? 'partner-dashboard' : 'home');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    // Help Centre FAQ Category Filter
+    $$('#help-faq-cats .faq-cat-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const cat = pill.dataset.faqCat || 'all';
+        $$('#help-faq-cats .faq-cat-pill').forEach((p) => p.classList.toggle('active', p === pill));
+        $$('#help-faq-list .faq-item').forEach((item) => {
+          item.style.display = (cat === 'all' || item.dataset.faqItem === cat) ? 'block' : 'none';
+        });
+      });
+    });
+
+    // Help Centre FAQ Accordion
+    $$('#help-faq-list .faq-question').forEach((qBtn) => {
+      qBtn.addEventListener('click', () => {
+        qBtn.closest('.faq-item')?.classList.toggle('open');
+      });
+    });
+
+    // Help Centre Support Ticket Form
+    $('#help-ticket-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const ticketId = `KH-SUP-${Math.floor(10000 + Math.random() * 90000)}`;
+      const statusEl = $('#help-ticket-status');
+      if (statusEl) {
+        statusEl.textContent = `✅ Ticket ${ticketId} created! Our 24/7 team will reply shortly.`;
+      }
+      e.target.reset();
+      showToast(`🎫 Support ticket ${ticketId} submitted!`);
+    });
+
+    // Cookie Policy Preferences
+    try {
+      const savedPrefs = JSON.parse(localStorage.getItem('kh_cookie_prefs') || 'null');
+      if (savedPrefs) {
+        if ($('#pref-city-cart')) $('#pref-city-cart').checked = savedPrefs.cityCart !== false;
+        if ($('#pref-ai-memory')) $('#pref-ai-memory').checked = savedPrefs.aiMemory !== false;
+      }
+    } catch (_) {}
+
+    $('#save-cookie-prefs-btn')?.addEventListener('click', () => {
+      const prefs = {
+        cityCart: $('#pref-city-cart')?.checked !== false,
+        aiMemory: $('#pref-ai-memory')?.checked !== false,
+        savedAt: new Date().toISOString(),
+      };
+      localStorage.setItem('kh_cookie_prefs', JSON.stringify(prefs));
+      showToast('🍪 Cookie & storage preferences saved!');
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
   //  INIT
   // ═══════════════════════════════════════════════════════════════════════════
 
@@ -5740,6 +5824,7 @@
     initAuth();
     initAdminPortal();
     initDeliveryPortal();
+    initInfoPages();
     initNavFeatures();
     initFilterModal();
     initPaymentPage();
@@ -5796,6 +5881,13 @@
       document.querySelector('.auth-role-pill[data-login-role="delivery"]')?.click();
       return;
     }
+    const hashPage = initialHash.replace(/^#/, '');
+    if (INFO_PAGES.includes(hashPage)) {
+      window.history.replaceState({ page: hashPage, idx: 0 }, '', `#${hashPage}`);
+      showPage(hashPage, { skipHistory: true });
+      return;
+    }
+
     if (initialHash.startsWith('#restaurant/')) {
       const slug = decodeURIComponent(initialHash.replace('#restaurant/', ''));
       if (slug) {
