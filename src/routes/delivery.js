@@ -7,8 +7,10 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const Order = require('../models/Order');
 const User = require('../models/User');
+const orderEvents = require('../utils/orderEvents');
 
 const DELIVERY_ALLOWED_STATUSES = [
+  'accepted',
   'picked_up',
   'shipped',
   'out_for_delivery',
@@ -16,12 +18,24 @@ const DELIVERY_ALLOWED_STATUSES = [
   'delivery_issue',
 ];
 
+const DELIVERY_STATUS_MAP = {
+  accepted: 'Accepted',
+  picked_up: 'Picked Up',
+  shipped: 'Out for Delivery',
+  out_for_delivery: 'Out for Delivery',
+  delivered: 'Delivered',
+  delivery_issue: 'Delivery Issue',
+};
+
 function parseAuthUser(req) {
   try {
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
-    const token = authHeader.split(' ')[1];
-    const payload = JSON.parse(Buffer.from(token, 'base64').toString('utf8'));
+    const rawToken =
+      authHeader && authHeader.startsWith('Bearer ')
+        ? authHeader.split(' ')[1]
+        : (req.query?.token ? String(req.query.token) : null);
+    if (!rawToken) return null;
+    const payload = JSON.parse(Buffer.from(rawToken, 'base64').toString('utf8'));
     return payload && payload.id ? payload : null;
   } catch (_) {
     return null;
@@ -45,6 +59,39 @@ async function requireDelivery(req, res, next) {
     res.status(500).json({ success: false, error: err.message });
   }
 }
+
+/**
+ * GET /api/delivery/stream
+ * Server-Sent Events (SSE) real-time stream for incoming orders & status updates
+ */
+router.get('/stream', requireDelivery, (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders?.();
+
+  const sendEvent = (event, data) => {
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+
+  sendEvent('connected', { partnerId: req.deliveryUser?.deliveryProfile?.partnerId || 'KH-RIDER', ts: Date.now() });
+
+  const onCreated = (order) => sendEvent('order:created', { orderId: order.orderId, _id: order._id, restaurantName: order.restaurantName, totalAmount: order.totalAmount });
+  const onUpdated = (order) => sendEvent('order:updated', { orderId: order.orderId, _id: order._id, orderStatus: order.orderStatus, deliveryStatus: order.deliveryStatus });
+
+  orderEvents.on('order:created', onCreated);
+  orderEvents.on('order:updated', onUpdated);
+
+  const heartbeat = setInterval(() => {
+    res.write(': ping\n\n');
+  }, 20000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    orderEvents.off('order:created', onCreated);
+    orderEvents.off('order:updated', onUpdated);
+  });
+});
 
 /**
  * GET /api/delivery/orders
@@ -236,12 +283,13 @@ router.patch('/orders/:id/status', requireDelivery, async (req, res) => {
     }
 
     order.orderStatus = status;
+    order.deliveryStatus = DELIVERY_STATUS_MAP[status] || order.deliveryStatus || 'Pending Rider';
     order.deliveryNote = cleanNote;
 
     if (!order.statusTimestamps) order.statusTimestamps = {};
     if (!order.statusTimestamps.placedAt) order.statusTimestamps.placedAt = order.createdAt || new Date();
     const tsKey = `${status.replace(/_([a-z])/g, (_, c) => c.toUpperCase())}At`;
-    if (['pickedUpAt', 'shippedAt', 'outForDeliveryAt', 'deliveryIssueAt', 'deliveredAt'].includes(tsKey)) {
+    if (['acceptedAt', 'pickedUpAt', 'shippedAt', 'outForDeliveryAt', 'deliveryIssueAt', 'deliveredAt'].includes(tsKey)) {
       order.statusTimestamps[tsKey] = new Date();
     }
     order.markModified('statusTimestamps');
@@ -274,6 +322,8 @@ router.patch('/orders/:id/status', requireDelivery, async (req, res) => {
     await order.populate('restaurantId', 'name slug city address landmark deliveryTimeMinutes images');
     await order.populate('customerId', 'name email phone');
     await order.populate('deliveryPartnerId', 'name phone');
+
+    orderEvents.emit('order:updated', order.toObject ? order.toObject() : order);
 
     res.json({
       success: true,

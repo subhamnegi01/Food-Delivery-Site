@@ -9,6 +9,7 @@ const Order = require('../models/Order');
 const User = require('../models/User');
 const Restaurant = require('../models/Restaurant');
 const MenuItem = require('../models/MenuItem');
+const orderEvents = require('../utils/orderEvents');
 
 function parseAuthUser(req) {
   try {
@@ -43,6 +44,7 @@ router.post('/', async (req, res) => {
     }
 
     const payload = { ...req.body, customerId: tokenUser.id };
+    const customerDoc = await User.findById(tokenUser.id).select('name phone email').lean();
 
     // Resolve restaurant doc to guarantee valid ObjectId and delivery ETA
     let rest = null;
@@ -60,6 +62,18 @@ router.post('/', async (req, res) => {
       payload.estimatedDeliveryTime = parseDeliveryMinutes(rest.deliveryTimeMinutes);
     }
 
+    // Populate denormalized customer, restaurant, payment & deliveryStatus fields
+    payload.customerName = payload.customerName || customerDoc?.name || 'Customer';
+    payload.customerPhone = payload.customerPhone || customerDoc?.phone || '';
+    payload.restaurantName = payload.restaurantName || rest?.name || 'KhaanaHub Kitchen';
+    payload.restaurantCity = payload.restaurantCity || rest?.city || '';
+    payload.deliveryAddress = payload.deliveryAddress || payload.deliveryLocation?.addressText || '';
+    payload.totalAmount = Number(payload.totalAmount || payload.pricing?.grandTotal || 0);
+    const rawPayMethod = String(payload.paymentMethod || payload.paymentDetails?.method || 'UPI').toUpperCase();
+    payload.paymentMethod = rawPayMethod === 'COD' ? 'COD' : 'Prepaid';
+    payload.deliveryStatus = 'Pending Rider';
+    payload.orderStatus = 'placed';
+
     // Ensure each item has a valid ObjectId for menuItemId
     if (Array.isArray(payload.items)) {
       const fallbackItem = await MenuItem.findOne().lean();
@@ -74,6 +88,10 @@ router.post('/', async (req, res) => {
     const order = new Order(payload);
     await order.save();
     await order.populate('restaurantId', 'name slug images city deliveryTimeMinutes address');
+    await order.populate('customerId', 'name email phone');
+
+    // Broadcast live incoming order to online delivery partners via SSE
+    orderEvents.emit('order:created', order.toObject ? order.toObject() : order);
 
     // Clear the user's personal server-side cart on successful checkout
     await User.findByIdAndUpdate(tokenUser.id, {

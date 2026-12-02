@@ -12,7 +12,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=19" />
+  <link rel="stylesheet" href="css/style.css?v=20" />
 </head>
 
 <body>
@@ -322,7 +322,7 @@
           <div class="info-banner">
             <div class="banner-text">
               <h2>Experience the best food delivery</h2>
-              <p>KhaanaHub partners with 500+ restaurants, delivering happiness to your doorstep across 7 cities in
+              <p>KhaanaHub partners with 100+ restaurants, delivering happiness to your doorstep across 7 cities in
                 India.</p>
               <div class="banner-stats">
                 <div class="stat"><span class="stat-num">500+</span><span class="stat-label">Restaurants</span></div>
@@ -947,74 +947,7 @@
       </div>
     </section>
 
-    <!-- ────────── PAGE 1: PARTNER OTP SIGN-IN & ONBOARDING KYC (/partner/login) ────────── -->
-    <section class="page page-partner-login" id="page-partner-login">
-      <div class="partner-auth-shell">
-        <div class="partner-auth-card">
-          <div class="partner-auth-brand">
-            <span class="partner-brand-badge">KH</span>
-            <div>
-              <div class="partner-brand-title">KhaanaHub</div>
-              <div class="partner-brand-sub">Delivery Partner</div>
-            </div>
-          </div>
-
-          <h1 class="partner-auth-heading">Welcome Partner</h1>
-          <p class="partner-auth-desc">Sign in with your registered mobile number &amp; 6-digit OTP to start delivering.</p>
-
-          <div class="auth-alert" id="partner-auth-alert" style="display: none;"></div>
-
-          <form id="partner-otp-form" autocomplete="off">
-            <div class="partner-phone-group">
-              <span class="partner-phone-prefix">🇮🇳 +91</span>
-              <input type="tel" id="partner-otp-phone" class="partner-phone-input" inputmode="numeric" maxlength="10"
-                minlength="10" placeholder="Phone number" required />
-              <button type="button" id="partner-send-otp-btn" class="partner-send-otp-btn">Send OTP</button>
-            </div>
-
-            <div class="partner-otp-box-card">
-              <div class="partner-otp-title">Enter 6-digit OTP</div>
-              <div class="partner-otp-inputs" id="partner-otp-boxes">
-                <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP Digit 1" />
-                <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP Digit 2" />
-                <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP Digit 3" />
-                <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP Digit 4" />
-                <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP Digit 5" />
-                <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" aria-label="OTP Digit 6" />
-              </div>
-              <div class="partner-otp-resend-row">
-                <span id="partner-otp-hint">Use demo OTP <strong>123456</strong> or click Quick Demo below</span>
-                <button type="button" id="partner-resend-otp-btn" class="partner-resend-link">Resend OTP</button>
-              </div>
-              <button type="submit" id="partner-otp-login-btn" class="partner-login-submit-btn">Login</button>
-            </div>
-          </form>
-
-          <button type="button" id="partner-quick-demo-btn" class="partner-quick-demo-btn">
-            ⚡ Demo Partner Quick Login (Rohan Sharma)
-          </button>
-
-          <!-- Onboarding KYC Card -->
-          <div class="partner-kyc-card">
-            <div class="partner-kyc-title">Onboarding KYC</div>
-            <div class="partner-kyc-row">
-              <span>🪪 Aadhaar</span>
-              <span class="kyc-status verified">✓ Verified</span>
-            </div>
-            <div class="partner-kyc-row">
-              <span>🪪 Driving License</span>
-              <button type="button" id="partner-kyc-dl-btn" class="kyc-upload-btn">Upload</button>
-            </div>
-            <div class="partner-kyc-row">
-              <span>📄 RC (Vehicle Registration)</span>
-              <span class="kyc-status verified">✓ Verified</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ────────── PAGE 2: LIVE DUTY DASHBOARD (/partner/dashboard) ────────── -->
+    <!-- ────────── PAGE 1: LIVE DUTY DASHBOARD (/partner/dashboard) ────────── -->
     <section class="page page-partner-dashboard" id="page-partner-dashboard">
       <div class="container profile-container">
         <!-- Greeting + ONLINE / OFFLINE Duty Toggle Header -->
@@ -1159,7 +1092,7 @@
       </div>
     </section>
 
-    <!-- ────────── PAGE 3: RIDER PROFILE & FINANCIAL WALLET (/partner/profile) ────────── -->
+    <!-- ────────── PAGE 2: RIDER PROFILE, KYC & FINANCIAL WALLET (/partner/profile) ────────── -->
     <section class="page page-partner-profile" id="page-partner-profile">
       <div class="container profile-container">
         <div class="dp-wallet-grid">
@@ -1184,18 +1117,18 @@
               </div>
             </div>
 
-            <!-- Digital ID Gate Pass QR Code -->
+            <!-- Onboarding KYC & Digital ID Gate Pass QR Code -->
             <div class="profile-section-card">
               <div class="profile-card-header">
                 <div>
-                  <h2 class="profile-card-title">Digital ID Gate Pass</h2>
+                  <h2 class="profile-card-title">Onboarding KYC &amp; Digital ID Gate Pass</h2>
                   <p class="profile-card-sub">Show at restaurant pickup counters for instant verification</p>
                 </div>
               </div>
               <div class="dp-gate-pass-box">
                 <div class="dp-qr-wrap" id="dp-qr-code" aria-label="Digital ID Gate Pass QR Code"></div>
                 <div class="dp-kyc-badges-col">
-                  <div class="dp-kyc-verified-pill">🛡️ KYC Verified</div>
+                  <div class="dp-kyc-verified-pill">🛡️ Onboarding KYC Verified</div>
                   <div class="dp-kyc-item"><span>🪪 Aadhaar</span><strong class="verified">✓ Verified</strong></div>
                   <div class="dp-kyc-item"><span>🪪 Driving License</span><strong class="verified" id="dp-prof-kyc-dl">✓ Verified</strong></div>
                   <div class="dp-kyc-item"><span>📄 Vehicle RC</span><strong class="verified">✓ Verified</strong></div>
@@ -1346,10 +1279,9 @@
         <button type="button" class="auth-role-pill" data-login-role="admin">🛡️ Admin</button>
       </div>
       <div class="form-group">
-        <label class="form-label" for="login-email">Email Address</label>
-        <input type="email" class="form-input" id="login-email" placeholder="user@gmail.com"
-          pattern="([a-zA-Z0-9._%+\-]+@[gG][mM][aA][iI][lL]\.[cC][oO][mM]|user@khaanahub\.com|admin@khaanahub\.com|delivery@khaanahub\.com)"
-          title="Email must end with @gmail.com (e.g. rahul@gmail.com)" required autocomplete="email" />
+        <label class="form-label" id="login-email-label" for="login-email">Email Address</label>
+        <input type="text" class="form-input" id="login-email" placeholder="user@gmail.com"
+          title="Enter your @gmail.com email or Partner ID (e.g. KH-9843)" required autocomplete="username" />
       </div>
       <div class="form-group">
         <label class="form-label" for="login-password">Password</label>
@@ -2105,9 +2037,9 @@
   <!-- ═══════════════════════ TOAST ═══════════════════════ -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="js/app.js?v=22"></script>
+  <script src="js/app.js?v=25"></script>
   <script src="js/ui-enhance.js?v=1" defer></script>
-  <script src="js/ai-assistant.js?v=1" defer></script>
+  <script src="js/ai-assistant.js?v=2" defer></script>
 </body>
 
 </html>

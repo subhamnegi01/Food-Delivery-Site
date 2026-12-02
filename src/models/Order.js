@@ -83,6 +83,7 @@ const StatusTimestampsSchema = new Schema(
     confirmedAt: { type: Date },
     preparingAt: { type: Date },
     readyForPickupAt: { type: Date },
+    acceptedAt: { type: Date },
     pickedUpAt: { type: Date },
     shippedAt: { type: Date },
     outForDeliveryAt: { type: Date },
@@ -100,12 +101,23 @@ const ORDER_STATUSES = [
   'confirmed',
   'preparing',
   'ready_for_pickup',
+  'accepted',
   'picked_up',
   'shipped',
   'out_for_delivery',
   'delivery_issue',
   'delivered',
   'cancelled',
+];
+
+const DELIVERY_STATUSES = [
+  'Pending Rider',
+  'Accepted',
+  'Picked Up',
+  'Out for Delivery',
+  'Delivered',
+  'Delivery Issue',
+  'Cancelled',
 ];
 
 const OrderSchema = new Schema(
@@ -123,6 +135,18 @@ const OrderSchema = new Schema(
       index: true,
     },
 
+    customerName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
+    customerPhone: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
     restaurantId: {
       type: Schema.Types.ObjectId,
       ref: 'Restaurant',
@@ -130,10 +154,51 @@ const OrderSchema = new Schema(
       index: true,
     },
 
+    restaurantName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
+    restaurantCity: {
+      type: String,
+      trim: true,
+      default: '',
+      index: true,
+    },
+
     deliveryPartnerId: {
       type: Schema.Types.ObjectId,
       ref: 'User',
       default: null,
+    },
+
+    deliveryAddress: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
+    totalAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    paymentMethod: {
+      type: String,
+      enum: ['COD', 'Prepaid', 'UPI', 'CARD', 'NETBANKING'],
+      default: 'Prepaid',
+    },
+
+    deliveryStatus: {
+      type: String,
+      enum: {
+        values: DELIVERY_STATUSES,
+        message: '{VALUE} is not a valid delivery status',
+      },
+      default: 'Pending Rider',
+      index: true,
     },
 
     items: {
@@ -263,3 +328,4 @@ OrderSchema.methods.advanceStatus = function () {
 
 module.exports = mongoose.model('Order', OrderSchema);
 module.exports.ORDER_STATUSES = ORDER_STATUSES;
+module.exports.DELIVERY_STATUSES = DELIVERY_STATUSES;

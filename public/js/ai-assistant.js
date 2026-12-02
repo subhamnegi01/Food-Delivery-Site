@@ -15,19 +15,39 @@
   window.__KH_AI_ASSISTANT_MOUNTED__ = true;
 
   // ─── Reactive State ────────────────────────────────────────────────────────
+  function getCustomerSession() {
+    try {
+      const token = localStorage.getItem('kh_token') || '';
+      const user = JSON.parse(localStorage.getItem('kh_user') || 'null');
+      const role = String(user?.role || '').toLowerCase();
+      if (!token || !user || role !== 'customer') return null;
+      const userId = String(user._id || user.id || '');
+      if (!userId) return null;
+      return { token, user, userId };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function buildWelcomeMessage(user, insights) {
+    const firstName = (user?.name || 'there').split(' ')[0];
+    const city = getCurrentCity() || 'your city';
+    if (insights?.pastOrderCount > 0 && insights?.favoriteDishNames?.length > 0) {
+      const favs = insights.favoriteDishNames.slice(0, 2).join(' & ');
+      return `Hi **${firstName}**! Based on your **${insights.pastOrderCount} past order${insights.pastOrderCount > 1 ? 's' : ''}** (${favs}), tell me your **budget** or craving in **${city}** — I'll personalize combos and filter the menu live!`;
+    }
+    return `Hi **${firstName}**! Tell me your **budget** or **craving** in **${city}** (e.g., *"Best combos under ₹250"* or *"High-protein veg meals"*). I’ll suggest dishes and highlight matches live on the page!`;
+  }
+
   const aiState = {
     isOpen: false,
     isLoading: false,
+    loadedUserId: null,
     outOfBudgetMode: 'dim', // 'dim' | 'hide'
-    activeFilter: null, // { query, parsed, combos, recommendedItems, matchingRestaurantSlugs, restaurantScores, matchingItemIdsSet }
-    messages: [
-      {
-        role: 'assistant',
-        text: 'Hi! Tell me your **budget** or **craving** (e.g., *"veg biryani under 250"* or *"combo under 350"*). I’ll suggest combos and highlight matching items live on the page!',
-        combos: [],
-        items: [],
-      },
-    ],
+    activeFilter: null,
+    profile: { dietaryPreference: 'any', savedBudget: null, favoriteCuisines: [] },
+    insights: { pastOrderCount: 0, favoriteDishNames: [], favoriteCuisines: [] },
+    messages: [],
   };
 
   // ─── Scoped Page-Level Sync Styles (Only .kh-ai-* classes) ─────────────────
@@ -421,8 +441,49 @@
     window.dispatchEvent(new PopStateEvent('popstate', { state: { page: 'restaurant', slug } }));
   }
 
-  // ─── API Query Handler ─────────────────────────────────────────────────────
+  // ─── API Query & Per-User Persistent History ──────────────────────────────
+  async function loadCustomerChatHistory() {
+    const session = getCustomerSession();
+    if (!session) return;
+    aiState.loadedUserId = session.userId;
+    try {
+      const res = await fetch('/api/assistant/history', {
+        headers: { Authorization: `Bearer ${session.token}` },
+      });
+      if (!res.ok) throw new Error('Could not load history');
+      const data = await res.json();
+      if (getCustomerSession()?.userId !== session.userId) return;
+
+      aiState.profile = data.history || { dietaryPreference: 'any', savedBudget: null, favoriteCuisines: [] };
+      aiState.insights = data.insights || { pastOrderCount: 0, favoriteDishNames: [], favoriteCuisines: [] };
+      const savedMsgs = Array.isArray(data.history?.messages) ? data.history.messages : [];
+      aiState.messages = savedMsgs.length > 0
+        ? savedMsgs
+        : [{ role: 'assistant', text: buildWelcomeMessage(session.user, aiState.insights), combos: [], items: [] }];
+    } catch (_) {
+      aiState.messages = [{ role: 'assistant', text: buildWelcomeMessage(session.user, null), combos: [], items: [] }];
+    }
+    renderChatUI();
+  }
+
+  async function clearCustomerChatHistory() {
+    const session = getCustomerSession();
+    if (!session) return;
+    try {
+      await fetch('/api/assistant/history', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${session.token}` },
+      });
+    } catch (_) {}
+    aiState.profile = { dietaryPreference: 'any', savedBudget: null, favoriteCuisines: aiState.insights?.favoriteCuisines || [] };
+    aiState.messages = [{ role: 'assistant', text: buildWelcomeMessage(session.user, aiState.insights), combos: [], items: [] }];
+    resetAIFilter();
+    renderChatUI();
+  }
+
   async function sendRecommendationQuery(queryText) {
+    const session = getCustomerSession();
+    if (!session) return;
     const query = String(queryText || '').trim();
     if (!query || aiState.isLoading) return;
 
@@ -433,7 +494,10 @@
     try {
       const res = await fetch('/api/assistant/recommend', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.token}`,
+        },
         body: JSON.stringify({
           query,
           city: getCurrentCity(),
@@ -446,6 +510,9 @@
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Could not fetch recommendations');
       }
+
+      if (data.profile) aiState.profile = data.profile;
+      if (data.insights) aiState.insights = data.insights;
 
       if (data.parsed?.isReset) {
         aiState.activeFilter = null;
@@ -781,6 +848,47 @@
         .veg-dot.veg { background: var(--veg-green, #0f9d58); }
         .veg-dot.nonveg { background: var(--nonveg-red, #e53935); }
 
+        .profile-strip {
+          padding: 6px 12px;
+          background: #ffffff;
+          border-bottom: 1px solid var(--border-subtle, #e8eaef);
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-wrap: wrap;
+          font-size: 11px;
+          color: var(--text-secondary, #585c72);
+        }
+        .p-badge {
+          background: #fff7ed;
+          color: #c2410c;
+          border: 1px solid #fed7aa;
+          border-radius: 9999px;
+          padding: 2px 8px;
+          font-weight: 700;
+        }
+        .typing-msg {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          color: var(--text-muted, #8d91a5);
+          font-style: italic;
+        }
+        .typing-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: var(--primary, #ff5722);
+          display: inline-block;
+          animation: aiBounce 1.1s infinite ease-in-out;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+        @keyframes aiBounce {
+          0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+          40% { transform: scale(1); opacity: 1; }
+        }
+
         .input-bar {
           display: flex;
           gap: 8px;
@@ -828,10 +936,13 @@
             </div>
           </div>
           <div class="header-actions">
+            <button type="button" class="icon-btn" id="ai-clear-chat-btn" title="Clear chat history">🗑️ Clear</button>
             <button type="button" class="icon-btn" id="ai-reset-top" title="Reset page filters">Reset</button>
             <button type="button" class="icon-btn" id="ai-close-btn" title="Minimize">✕</button>
           </div>
         </div>
+
+        <div class="profile-strip" id="ai-profile-strip" style="display: none;"></div>
 
         <div class="sync-toolbar" id="ai-sync-toolbar">
           <span id="ai-sync-label">Page synced</span>
@@ -842,10 +953,10 @@
         </div>
 
         <div class="quick-chips" id="ai-quick-chips">
-          <button type="button" class="q-chip" data-q="veg meal under 250">🥗 Veg under ₹250</button>
-          <button type="button" class="q-chip" data-q="biryani combo under 350">🍛 Biryani Combo ≤ ₹350</button>
-          <button type="button" class="q-chip" data-q="pizza under 300">🍕 Pizza ≤ ₹300</button>
-          <button type="button" class="q-chip" data-q="dessert under 150">🍰 Dessert ≤ ₹150</button>
+          <button type="button" class="q-chip" data-q="Best combos under ₹250">🔥 Best combos under ₹250</button>
+          <button type="button" class="q-chip" data-q="Reorder my favorites">⭐ Reorder my favorites</button>
+          <button type="button" class="q-chip" data-q="High-protein veg meals">💪 High-protein veg meals</button>
+          <button type="button" class="q-chip" data-q="Spicy momos under ₹200">🥟 Momos ≤ ₹200</button>
         </div>
 
         <div class="messages" id="ai-messages"></div>
@@ -877,6 +988,7 @@
       renderChatUI();
     });
 
+    shadowRoot.getElementById('ai-clear-chat-btn').addEventListener('click', clearCustomerChatHistory);
     shadowRoot.getElementById('ai-reset-top').addEventListener('click', resetAIFilter);
     shadowRoot.getElementById('ai-sync-reset').addEventListener('click', resetAIFilter);
     shadowRoot.getElementById('ai-mode-toggle').addEventListener('click', () => {
@@ -912,6 +1024,22 @@
     const modeToggleBtn = shadowRoot.getElementById('ai-mode-toggle');
     const messagesEl = shadowRoot.getElementById('ai-messages');
     const sendBtn = shadowRoot.getElementById('ai-send-btn');
+    const profileStrip = shadowRoot.getElementById('ai-profile-strip');
+    const session = getCustomerSession();
+
+    if (profileStrip) {
+      if (session) {
+        const pills = [`<span class="p-badge">👤 ${escapeHtml(session.user.name || 'Customer')}</span>`];
+        if (aiState.profile?.savedBudget) pills.push(`<span class="p-badge">💰 Budget ≤ ₹${aiState.profile.savedBudget}</span>`);
+        if (aiState.profile?.dietaryPreference === 'veg') pills.push(`<span class="p-badge">🥗 Veg</span>`);
+        else if (aiState.profile?.dietaryPreference === 'nonveg') pills.push(`<span class="p-badge">🍗 Non-Veg</span>`);
+        if (aiState.insights?.favoriteCuisines?.[0]) pills.push(`<span class="p-badge">❤️ ${escapeHtml(aiState.insights.favoriteCuisines[0])}</span>`);
+        profileStrip.innerHTML = pills.join('');
+        profileStrip.style.display = 'flex';
+      } else {
+        profileStrip.style.display = 'none';
+      }
+    }
 
     panel.classList.toggle('open', aiState.isOpen);
     fabDot.classList.toggle('active', Boolean(aiState.activeFilter));
@@ -979,7 +1107,7 @@
     }).join('');
 
     if (aiState.isLoading) {
-      messagesEl.innerHTML += `<div class="msg assistant">Finding best budget matches and syncing the page…</div>`;
+      messagesEl.innerHTML += `<div class="msg assistant typing-msg"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span><span>Personalizing your picks…</span></div>`;
     }
 
     // Bind combo & item click actions
@@ -1008,19 +1136,30 @@
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
-  // ─── Boot ──────────────────────────────────────────────────────────────────
+  // ─── Boot & Strict Customer-Only Visibility ────────────────────────────────
   function syncRoleVisibility() {
     const host = document.getElementById('khaanahub-ai-root');
     if (!host) return;
-    let isDelivery = false;
-    try {
-      const u = JSON.parse(localStorage.getItem('kh_user') || 'null');
-      const r = String(u?.role || '').toLowerCase();
-      isDelivery = Boolean(localStorage.getItem('kh_token')) && (r === 'delivery' || r === 'delivery_partner');
-    } catch (_) {}
-    host.style.display = isDelivery ? 'none' : '';
-    const banner = document.getElementById('kh-ai-sync-banner');
-    if (banner && isDelivery) banner.remove();
+    const session = getCustomerSession();
+    const allowed = Boolean(session);
+    host.style.display = allowed ? '' : 'none';
+
+    if (!allowed) {
+      aiState.isOpen = false;
+      aiState.loadedUserId = null;
+      aiState.messages = [];
+      aiState.profile = { dietaryPreference: 'any', savedBudget: null, favoriteCuisines: [] };
+      aiState.insights = { pastOrderCount: 0, favoriteDishNames: [], favoriteCuisines: [] };
+      if (aiState.activeFilter) {
+        aiState.activeFilter = null;
+        clearPageSync();
+      }
+      const banner = document.getElementById('kh-ai-sync-banner');
+      if (banner) banner.remove();
+      renderChatUI();
+    } else if (aiState.loadedUserId !== session.userId) {
+      loadCustomerChatHistory();
+    }
   }
 
   function init() {
@@ -1029,11 +1168,7 @@
     setupDOMObservers();
     syncRoleVisibility();
 
-    // Re-check visibility whenever auth UI updates navbar
-    const navDeliveryBtn = document.getElementById('nav-delivery-btn');
-    if (navDeliveryBtn) {
-      new MutationObserver(syncRoleVisibility).observe(navDeliveryBtn, { attributes: true, attributeFilter: ['style'] });
-    }
+    window.addEventListener('kh:auth-changed', syncRoleVisibility);
     window.addEventListener('storage', syncRoleVisibility);
   }
 

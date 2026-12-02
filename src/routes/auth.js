@@ -158,14 +158,21 @@ router.post('/login', async (req, res) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ success: false, error: 'Email and password are required' });
+      return res.status(400).json({ success: false, error: 'Email / Partner ID and password are required' });
     }
 
-    const cleanEmail = email.toLowerCase().trim();
-    if (!GMAIL_REGEX.test(cleanEmail) && !['user@khaanahub.com', 'admin@khaanahub.com', 'delivery@khaanahub.com'].includes(cleanEmail)) {
-      return res.status(400).json({ success: false, error: 'Email address must end with @gmail.com' });
+    const rawInput = String(email).trim();
+    const cleanEmail = rawInput.toLowerCase();
+    const PARTNER_ID_REGEX = /^KH-\d+$/i;
+    const isPartnerId = PARTNER_ID_REGEX.test(rawInput);
+
+    if (!isPartnerId && !GMAIL_REGEX.test(cleanEmail) && !['user@khaanahub.com', 'admin@khaanahub.com', 'delivery@khaanahub.com'].includes(cleanEmail)) {
+      return res.status(400).json({ success: false, error: 'Enter a valid @gmail.com email or Partner ID (e.g. KH-9843)' });
     }
-    let user = await User.findOne({ email: cleanEmail }).select('+passwordHash');
+
+    let user = isPartnerId
+      ? await User.findOne({ 'deliveryProfile.partnerId': rawInput.toUpperCase() }).select('+passwordHash')
+      : await User.findOne({ email: cleanEmail }).select('+passwordHash');
 
     // Auto-seed admin user if missing
     if (!user && cleanEmail === 'admin@khaanahub.com' && password === 'admin123') {
@@ -181,37 +188,40 @@ router.post('/login', async (req, res) => {
       user = await User.findOne({ email: cleanEmail }).select('+passwordHash');
     }
 
-    // Auto-seed delivery user if missing
-    if (!user && cleanEmail === 'delivery@khaanahub.com' && password === 'delivery123') {
-      user = await User.create({
-        name: 'Rohan Sharma',
-        email: 'delivery@khaanahub.com',
-        phone: '9876511111',
-        passwordHash: hashPassword('delivery123'),
-        role: 'delivery',
-        addresses: [],
-        deliveryProfile: {
-          partnerId: 'KH-9843',
-          isOnDuty: true,
-          vehicleType: 'Honda Activa EV',
-          vehicleNumber: 'DL-01-EV-4821',
-          assignedZone: 'Delhi NCR (Connaught Place & Central)',
-          rating: 4.9,
-          walletBalance: 1480,
-          codCashOnHand: 450,
-          kyc: { aadhaar: 'verified', drivingLicense: 'verified', rc: 'verified' },
-        },
-      });
-      user = await User.findOne({ email: cleanEmail }).select('+passwordHash');
+    // Auto-seed delivery user if missing (supports email or Partner ID KH-9843)
+    if (!user && (cleanEmail === 'delivery@khaanahub.com' || rawInput.toUpperCase() === 'KH-9843') && password === 'delivery123') {
+      user = await User.findOne({ email: 'delivery@khaanahub.com' }).select('+passwordHash');
+      if (!user) {
+        user = await User.create({
+          name: 'Rohan Sharma',
+          email: 'delivery@khaanahub.com',
+          phone: '9876511111',
+          passwordHash: hashPassword('delivery123'),
+          role: 'delivery',
+          addresses: [],
+          deliveryProfile: {
+            partnerId: 'KH-9843',
+            isOnDuty: true,
+            vehicleType: 'Honda Activa EV',
+            vehicleNumber: 'DL-01-EV-4821',
+            assignedZone: 'Delhi NCR (Connaught Place & Central)',
+            rating: 4.9,
+            walletBalance: 1480,
+            codCashOnHand: 450,
+            kyc: { aadhaar: 'verified', drivingLicense: 'verified', rc: 'verified' },
+          },
+        });
+        user = await User.findOne({ email: 'delivery@khaanahub.com' }).select('+passwordHash');
+      }
     }
 
     if (!user) {
-      return res.status(401).json({ success: false, error: 'Invalid email or password' });
+      return res.status(401).json({ success: false, error: 'Invalid credentials' });
     }
 
     const isMatch = verifyPassword(password, user.passwordHash);
     if (!isMatch) {
-      return res.status(401).json({ success: false, error: 'Invalid email or password' });
+      return res.status(401).json({ success: false, error: 'Invalid credentials' });
     }
 
     user.lastLoginAt = new Date();
@@ -222,68 +232,6 @@ router.post('/login', async (req, res) => {
     res.json({
       success: true,
       message: 'Login successful',
-      token,
-      user: serializeUser(user),
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-/**
- * POST /api/auth/partner-otp-login
- * Dedicated Delivery Partner +91 Phone & 6-Digit OTP Sign-In
- */
-router.post('/partner-otp-login', async (req, res) => {
-  try {
-    const { phone = '', otp = '', demo = false } = req.body || {};
-    const cleanPhone = demo ? '9876511111' : String(phone).replace(/\D/g, '').trim();
-    const cleanOtp = demo ? '123456' : String(otp).replace(/\D/g, '').trim();
-
-    if (!PHONE_10_REGEX.test(cleanPhone)) {
-      return res.status(400).json({ success: false, error: 'Please enter a valid 10-digit mobile number' });
-    }
-    if (cleanOtp.length !== 6) {
-      return res.status(400).json({ success: false, error: 'Please enter the 6-digit OTP' });
-    }
-
-    let user = await User.findOne({
-      $or: [
-        { phone: cleanPhone, role: { $in: ['delivery', 'delivery_partner'] } },
-        ...(cleanPhone === '9876511111' ? [{ email: 'delivery@khaanahub.com' }] : []),
-      ],
-    });
-
-    if (!user) {
-      const partnerEmail = cleanPhone === '9876511111' ? 'delivery@khaanahub.com' : `partner.${cleanPhone}@gmail.com`;
-      user = await User.create({
-        name: cleanPhone === '9876511111' ? 'Rohan Sharma' : `Partner ${cleanPhone.slice(-4)}`,
-        email: partnerEmail,
-        phone: cleanPhone,
-        passwordHash: hashPassword('delivery123'),
-        role: 'delivery',
-        addresses: [],
-        deliveryProfile: {
-          partnerId: cleanPhone === '9876511111' ? 'KH-9843' : `KH-${cleanPhone.slice(-4)}`,
-          isOnDuty: true,
-          vehicleType: 'Honda Activa EV',
-          vehicleNumber: 'DL-01-EV-4821',
-          assignedZone: 'Delhi NCR (Connaught Place & Central)',
-          rating: 4.9,
-          walletBalance: 1480,
-          codCashOnHand: 450,
-          kyc: { aadhaar: 'verified', drivingLicense: 'verified', rc: 'verified' },
-        },
-      });
-    }
-
-    user.lastLoginAt = new Date();
-    await user.save();
-
-    const token = makeToken(user);
-    res.json({
-      success: true,
-      message: `Welcome back, ${user.name}!`,
       token,
       user: serializeUser(user),
     });

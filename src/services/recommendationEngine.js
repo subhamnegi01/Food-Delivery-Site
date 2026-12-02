@@ -271,8 +271,22 @@ function buildOptimalCombos(restaurantsMap, itemsByRestaurant, parsed) {
 /**
  * Main recommendation runner.
  */
-function generateRecommendations({ query, restaurants = [], menuItems = [], city = '', vegOnly = false, currentRestaurantSlug = '' }) {
+function generateRecommendations({ query, restaurants = [], menuItems = [], city = '', vegOnly = false, currentRestaurantSlug = '', userContext = null }) {
+  const lowerQuery = String(query || '').toLowerCase();
+  const wantsFavorites = /\b(reorder|favorite|favorites|favourite|favourites|past\s+order|usual|ordered\s+before)\b/i.test(lowerQuery);
+  const wantsProtein = /\b(high[\s-]?protein|protein|gym|fit|healthy)\b/i.test(lowerQuery);
+
   const parsed = parseUserQuery(query, { vegOnly });
+  if (wantsProtein) {
+    const proteinTerms = ['paneer', 'tikka', 'chicken', 'dal', 'kebab', 'tandoori', 'egg', 'grilled', 'protein'];
+    parsed.keywords = Array.from(new Set([...parsed.keywords.filter((k) => !['high', 'protein', 'meals', 'meal'].includes(k)), ...proteinTerms]));
+  }
+  if (wantsFavorites) {
+    parsed.keywords = [];
+  }
+  if (!parsed.isReset && parsed.diet === 'any' && userContext?.dietaryPreference && userContext.dietaryPreference !== 'any') {
+    parsed.diet = userContext.dietaryPreference;
+  }
 
   if (parsed.isReset) {
     return {
@@ -303,6 +317,9 @@ function generateRecommendations({ query, restaurants = [], menuItems = [], city
   const matchedItems = [];
   const restaurantAgg = {};
 
+  const favDishSet = new Set((userContext?.favoriteDishNames || []).map((n) => String(n).toLowerCase()));
+  const favCuisineSet = new Set((userContext?.favoriteCuisines || []).map((c) => String(c).toLowerCase()));
+
   for (const item of menuItems) {
     const restId = String(item.restaurantId);
     const rest = restaurantsMap.get(restId);
@@ -312,10 +329,18 @@ function generateRecommendations({ query, restaurants = [], menuItems = [], city
     itemsByRestaurant[restId].push(item);
 
     const { match, score, fitLabel } = scoreMenuItem(item, rest, parsed);
+    const itemNameLower = String(item.name || '').toLowerCase();
+    const isFavDish = favDishSet.has(itemNameLower);
+    const isFavCuisine = (rest.cuisineTags || []).some((t) => favCuisineSet.has(String(t).toLowerCase()));
+
+    if (wantsFavorites && favDishSet.size > 0 && !isFavDish) continue;
+
     if (match) {
-      // Boost items from currently viewed restaurant slightly in item list
+      // Boost items from currently viewed restaurant & personalized order history
       const isCurrentRest = currentRestaurantSlug && rest.slug === currentRestaurantSlug;
-      const finalScore = score + (isCurrentRest ? 12 : 0);
+      const personalBoost = (isFavDish ? 28 : 0) + (isFavCuisine ? 10 : 0);
+      const finalScore = score + (isCurrentRest ? 12 : 0) + personalBoost;
+      const finalFitLabel = isFavDish ? '⭐ Past Favorite' : (isFavCuisine ? `❤️ Your Taste • ${fitLabel}` : fitLabel);
 
       matchedItems.push({
         _id: String(item._id),
@@ -331,7 +356,7 @@ function generateRecommendations({ query, restaurants = [], menuItems = [], city
         restaurantSlug: rest.slug,
         restaurantRating: rest.rating,
         score: finalScore,
-        fitLabel,
+        fitLabel: finalFitLabel,
       });
 
       if (!restaurantAgg[rest.slug]) {
@@ -371,17 +396,22 @@ function generateRecommendations({ query, restaurants = [], menuItems = [], city
   // Build friendly conversational reply
   let reply = '';
   const scope = city && city !== 'All India' ? `in ${city}` : 'across KhaanaHub';
-  if (matchedItems.length === 0 && combos.length === 0) {
-    reply = `I couldn't find exact matches ${scope}${parsed.maxBudget ? ` under ₹${parsed.maxBudget}` : ''}. Try increasing your budget slightly or searching another dish!`;
+  const greetingPrefix = userContext?.customerName ? `${userContext.customerName.split(' ')[0]}, ` : '';
+  if (wantsFavorites && favDishSet.size === 0) {
+    reply = `${greetingPrefix}you haven't placed any orders yet, so here are top-rated picks ${scope} to start your favorites list!`;
+  } else if (matchedItems.length === 0 && combos.length === 0) {
+    reply = `${greetingPrefix}I couldn't find exact matches ${scope}${parsed.maxBudget ? ` under ₹${parsed.maxBudget}` : ''}. Try increasing your budget slightly or searching another dish!`;
   } else {
     const parts = [];
     if (parsed.diet === 'veg') parts.push('Pure Veg');
     else if (parsed.diet === 'nonveg') parts.push('Non-Veg');
-    if (parsed.keywords.length > 0) parts.push(parsed.keywords.join(' '));
-    const label = parts.length > 0 ? parts.join(' ') + ' options' : 'dishes';
+    if (wantsFavorites) parts.push('your past favorites');
+    else if (wantsProtein) parts.push('high-protein options');
+    else if (parsed.keywords.length > 0) parts.push(parsed.keywords.join(' '));
+    const label = parts.length > 0 ? parts.join(' ') : 'dishes';
     const budgetText = parsed.maxBudget ? ` under ₹${parsed.maxBudget}` : '';
 
-    reply = `Found **${matchedItems.length} ${label}**${budgetText} across **${matchingRestaurantSlugs.length} restaurants** ${scope}!`;
+    reply = `${greetingPrefix}found **${matchedItems.length} ${label}**${budgetText} across **${matchingRestaurantSlugs.length} restaurants** ${scope}!`;
     if (combos.length > 0) {
       reply += ` I also built **${combos.length} value meal combo${combos.length > 1 ? 's' : ''}** you can add in one click, and highlighted matching items on the page.`;
     } else {

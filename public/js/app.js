@@ -1495,12 +1495,12 @@
   }
 
   function showPage(page, options = {}) {
-    if (page === 'delivery') page = 'partner-dashboard';
+    if (page === 'delivery' || page === 'partner-login') page = 'partner-dashboard';
     if (isDeliveryRole() && page !== 'partner-dashboard' && page !== 'partner-profile') {
       page = 'partner-dashboard';
     }
     if (!isDeliveryRole() && (page === 'partner-dashboard' || page === 'partner-profile')) {
-      page = 'partner-login';
+      page = 'home';
     }
     const { skipHistory = false, slug = '' } = options;
     const prevPage = state.currentPage;
@@ -1518,7 +1518,7 @@
 
     const navBackBtn = $('#nav-back-btn');
     if (navBackBtn) {
-      navBackBtn.style.display = (page === 'home' || page === 'partner-dashboard' || page === 'partner-login') ? 'none' : 'inline-flex';
+      navBackBtn.style.display = (page === 'home' || page === 'partner-dashboard') ? 'none' : 'inline-flex';
       navBackBtn.title =
         page === 'payment'
           ? 'Back to Restaurant'
@@ -1540,13 +1540,11 @@
               ? '#orders'
               : page === 'profile'
                 ? '#profile'
-                : page === 'partner-login'
-                  ? '#partner/login'
-                  : page === 'partner-dashboard'
-                    ? '#partner/dashboard'
-                    : page === 'partner-profile'
-                      ? '#partner/profile'
-                      : window.location.pathname + window.location.search;
+                : page === 'partner-dashboard'
+                  ? '#partner/dashboard'
+                  : page === 'partner-profile'
+                    ? '#partner/profile'
+                    : window.location.pathname + window.location.search;
       const curState = window.history.state || { page: 'home', idx: 0 };
       const nextIdx = (typeof curState.idx === 'number' ? curState.idx : 0) + 1;
       const nextState =
@@ -1558,7 +1556,7 @@
               ? { page: 'orders', prev: prevPage, idx: nextIdx }
               : page === 'profile'
                 ? { page: 'profile', prev: prevPage, idx: nextIdx }
-                : (page === 'partner-login' || page === 'partner-dashboard' || page === 'partner-profile')
+                : (page === 'partner-dashboard' || page === 'partner-profile')
                   ? { page, prev: prevPage, idx: nextIdx }
                   : { page: 'home', idx: nextIdx };
 
@@ -1681,18 +1679,23 @@
       return;
     }
 
-    if (st?.page === 'partner-login' || hash === '#partner/login') {
-      showPage(isDeliveryRole() ? 'partner-dashboard' : 'partner-login', { skipHistory: true });
-      return;
-    }
-
     if (st?.page === 'partner-profile' || hash === '#partner/profile') {
-      showPage(isDeliveryRole() ? 'partner-profile' : 'partner-login', { skipHistory: true });
+      if (isDeliveryRole()) showPage('partner-profile', { skipHistory: true });
+      else {
+        showPage('home', { skipHistory: true });
+        openAuthModal('login');
+        document.querySelector('.auth-role-pill[data-login-role="delivery"]')?.click();
+      }
       return;
     }
 
-    if (st?.page === 'partner-dashboard' || hash === '#partner/dashboard') {
-      showPage(isDeliveryRole() ? 'partner-dashboard' : 'partner-login', { skipHistory: true });
+    if (st?.page === 'partner-dashboard' || hash === '#partner/dashboard' || st?.page === 'partner-login' || hash === '#partner/login') {
+      if (isDeliveryRole()) showPage('partner-dashboard', { skipHistory: true });
+      else {
+        showPage('home', { skipHistory: true });
+        openAuthModal('login');
+        document.querySelector('.auth-role-pill[data-login-role="delivery"]')?.click();
+      }
       return;
     }
 
@@ -1974,10 +1977,11 @@
   const PHONE_10_REGEX = /^\d{10}$/;
   const PIN_6_REGEX = /^\d{6}$/;
   const ALLOWED_SYSTEM_EMAILS = ['user@khaanahub.com', 'admin@khaanahub.com', 'delivery@khaanahub.com'];
+  const PARTNER_ID_REGEX = /^KH-\d+$/i;
 
   function isAllowedLoginEmail(email) {
     const clean = (email || '').trim().toLowerCase();
-    return GMAIL_REGEX.test(clean) || ALLOWED_SYSTEM_EMAILS.includes(clean);
+    return GMAIL_REGEX.test(clean) || ALLOWED_SYSTEM_EMAILS.includes(clean) || PARTNER_ID_REGEX.test(clean);
   }
 
   function bindDigitsOnlyPhone(inputEl, hintEl) {
@@ -2207,15 +2211,19 @@
         $$('.auth-role-pill').forEach((p) => p.classList.remove('active'));
         pill.classList.add('active');
         const r = pill.dataset.loginRole;
+        const labelEl = $('#login-email-label');
         const emailEl = $('#login-email');
         const submitEl = $('#login-submit-btn');
         if (r === 'delivery') {
-          if (emailEl) emailEl.placeholder = 'delivery@khaanahub.com or partner@gmail.com';
+          if (labelEl) labelEl.textContent = 'Email Address or Partner ID';
+          if (emailEl) emailEl.placeholder = 'KH-9843 or delivery@khaanahub.com';
           if (submitEl) submitEl.textContent = 'Sign In as Delivery Partner';
         } else if (r === 'admin') {
+          if (labelEl) labelEl.textContent = 'Email Address';
           if (emailEl) emailEl.placeholder = 'admin@khaanahub.com';
           if (submitEl) submitEl.textContent = 'Sign In as Admin';
         } else {
+          if (labelEl) labelEl.textContent = 'Email Address';
           if (emailEl) emailEl.placeholder = 'user@gmail.com';
           if (submitEl) submitEl.textContent = 'Sign In to KhaanaHub';
         }
@@ -2224,6 +2232,7 @@
 
     // Demo user quick login
     $('#demo-login-btn')?.addEventListener('click', () => {
+      document.querySelector('.auth-role-pill[data-login-role="customer"]')?.click();
       const emailEl = $('#login-email');
       emailEl.value = 'user@khaanahub.com';
       emailEl.setCustomValidity('');
@@ -2233,8 +2242,9 @@
 
     // Delivery Partner quick login
     $('#delivery-login-btn')?.addEventListener('click', () => {
+      document.querySelector('.auth-role-pill[data-login-role="delivery"]')?.click();
       const emailEl = $('#login-email');
-      emailEl.value = 'delivery@khaanahub.com';
+      emailEl.value = 'KH-9843';
       emailEl.setCustomValidity('');
       $('#login-password').value = 'delivery123';
       $('#login-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -2242,6 +2252,7 @@
 
     // Admin quick login
     $('#admin-login-btn')?.addEventListener('click', () => {
+      document.querySelector('.auth-role-pill[data-login-role="admin"]')?.click();
       const emailEl = $('#login-email');
       emailEl.value = 'admin@khaanahub.com';
       emailEl.setCustomValidity('');
@@ -2309,7 +2320,7 @@
     const btn = $('#login-submit-btn');
 
     if (!isAllowedLoginEmail(email)) {
-      setAuthAlert('Email address must end with @gmail.com (e.g. rahul@gmail.com).');
+      setAuthAlert('Enter a valid @gmail.com email or Partner ID (e.g. KH-9843).');
       $('#login-email')?.focus();
       return;
     }
@@ -2627,9 +2638,10 @@
       }
       toggleCart(false);
       if (state.currentPage === 'partner-dashboard' || state.currentPage === 'partner-profile') {
-        showPage('partner-login');
+        showPage('home');
       }
     }
+    window.dispatchEvent(new CustomEvent('kh:auth-changed', { detail: { user: state.user, signedIn, role } }));
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -3467,15 +3479,70 @@
     let cachedOrders = [];
     let cachedProfile = null;
     let cachedStats = {};
+    let deliveryPollTimer = null;
+    let deliveryEventSource = null;
+
+    function stopDeliveryLiveSync() {
+      if (deliveryPollTimer) {
+        clearInterval(deliveryPollTimer);
+        deliveryPollTimer = null;
+      }
+      if (deliveryEventSource) {
+        try { deliveryEventSource.close(); } catch (_) {}
+        deliveryEventSource = null;
+      }
+    }
+
+    function startDeliveryLiveSync() {
+      if (!isUserSignedIn() || !isDeliveryRole()) {
+        stopDeliveryLiveSync();
+        return;
+      }
+      if (!deliveryPollTimer) {
+        deliveryPollTimer = setInterval(() => {
+          if (!isUserSignedIn() || !isDeliveryRole()) {
+            stopDeliveryLiveSync();
+            return;
+          }
+          if (state.currentPage === 'partner-dashboard' || state.currentPage === 'partner-profile') {
+            loadDeliveryOrders({ silent: true });
+          }
+        }, 4000);
+      }
+      if (!deliveryEventSource && typeof EventSource !== 'undefined' && state.token) {
+        try {
+          deliveryEventSource = new EventSource(`${API}/delivery/stream?token=${encodeURIComponent(state.token)}`);
+          deliveryEventSource.addEventListener('order:created', (ev) => {
+            try {
+              const info = JSON.parse(ev.data || '{}');
+              showToast(`🔔 New incoming order #${info.orderId || ''} from ${info.restaurantName || 'Kitchen'}!`);
+            } catch (_) {}
+            loadDeliveryOrders({ silent: true });
+          });
+          deliveryEventSource.addEventListener('order:updated', () => {
+            loadDeliveryOrders({ silent: true });
+          });
+          deliveryEventSource.onerror = () => {
+            try { deliveryEventSource?.close(); } catch (_) {}
+            deliveryEventSource = null;
+          };
+        } catch (_) {
+          deliveryEventSource = null;
+        }
+      }
+    }
 
     const openPartnerPage = (targetPage = 'partner-dashboard') => {
       if (!isUserSignedIn() || (!isDeliveryRole() && String(state.user?.role || '').toLowerCase() !== 'admin')) {
-        showPage('partner-login');
+        stopDeliveryLiveSync();
+        openAuthModal('login');
+        document.querySelector('.auth-role-pill[data-login-role="delivery"]')?.click();
         return;
       }
       $('#user-menu-wrap')?.classList.remove('open');
       showPage(targetPage);
       loadDeliveryOrders();
+      startDeliveryLiveSync();
     };
 
     // Navigation tabs & buttons
@@ -3485,87 +3552,10 @@
     $('#nav-delivery-profile-btn')?.addEventListener('click', () => openPartnerPage('partner-profile'));
     $('#delivery-profile-menu-btn')?.addEventListener('click', () => openPartnerPage('partner-profile'));
     $('#dp-goto-profile-btn')?.addEventListener('click', () => openPartnerPage('partner-profile'));
-    $('#dp-signout-btn')?.addEventListener('click', handleLogout);
-    window.addEventListener('kh:refresh-delivery-workspace', loadDeliveryOrders);
+    $('#dp-signout-btn')?.addEventListener('click', () => { stopDeliveryLiveSync(); handleLogout(); });
+    window.addEventListener('kh:refresh-delivery-workspace', () => { loadDeliveryOrders(); startDeliveryLiveSync(); });
     window.addEventListener('kh:open-delivery-portal', () => openPartnerPage('partner-dashboard'));
-    $('#dp-refresh-orders')?.addEventListener('click', loadDeliveryOrders);
-
-    // ── Page 1: Partner OTP Sign-In & Onboarding KYC (/partner/login) ─────────
-    const otpBoxes = Array.from($$('#partner-otp-boxes .otp-digit-box'));
-    otpBoxes.forEach((box, idx) => {
-      box.addEventListener('input', (e) => {
-        const val = e.target.value.replace(/\D/g, '').slice(-1);
-        e.target.value = val;
-        if (val && idx < otpBoxes.length - 1) otpBoxes[idx + 1].focus();
-      });
-      box.addEventListener('keydown', (e) => {
-        if (e.key === 'Backspace' && !e.target.value && idx > 0) {
-          otpBoxes[idx - 1].focus();
-        }
-      });
-      box.addEventListener('paste', (e) => {
-        const text = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
-        if (text.length > 0) {
-          e.preventDefault();
-          otpBoxes.forEach((b, i) => { b.value = text[i] || ''; });
-          otpBoxes[Math.min(text.length, 5)].focus();
-        }
-      });
-    });
-
-    const fillDemoOtp = () => {
-      const code = '123456';
-      otpBoxes.forEach((b, i) => { b.value = code[i]; });
-      showToast('📲 OTP 123456 sent to your mobile!');
-    };
-    $('#partner-send-otp-btn')?.addEventListener('click', fillDemoOtp);
-    $('#partner-resend-otp-btn')?.addEventListener('click', fillDemoOtp);
-
-    $('#partner-kyc-dl-btn')?.addEventListener('click', () => {
-      const btn = $('#partner-kyc-dl-btn');
-      if (btn) {
-        btn.outerHTML = '<span class="kyc-status verified">✓ Verified</span>';
-      }
-      showToast('🪪 Driving License uploaded & verified!');
-    });
-
-    async function completePartnerOtpLogin(payload) {
-      const alertEl = $('#partner-auth-alert');
-      if (alertEl) { alertEl.style.display = 'none'; alertEl.textContent = ''; }
-      try {
-        const res = await apiFetch('/auth/partner-otp-login', {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        });
-        state.user = res.user;
-        state.token = res.token;
-        localStorage.setItem('kh_user', JSON.stringify(res.user));
-        localStorage.setItem('kh_token', res.token);
-        updateAuthUI();
-        showPage('partner-dashboard');
-        loadDeliveryOrders();
-        showToast(`🚚 Welcome, ${res.user.name}!`);
-      } catch (err) {
-        if (alertEl) {
-          alertEl.className = 'auth-alert error';
-          alertEl.textContent = err.message || 'Partner login failed';
-          alertEl.style.display = 'block';
-        }
-      }
-    }
-
-    $('#partner-otp-form')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const phone = ($('#partner-otp-phone')?.value || '').replace(/\D/g, '').trim();
-      const otp = otpBoxes.map((b) => b.value.trim()).join('');
-      completePartnerOtpLogin({ phone, otp });
-    });
-
-    $('#partner-quick-demo-btn')?.addEventListener('click', () => {
-      if ($('#partner-otp-phone')) $('#partner-otp-phone').value = '9876511111';
-      otpBoxes.forEach((b, i) => { b.value = '123456'[i]; });
-      completePartnerOtpLogin({ demo: true });
-    });
+    $('#dp-refresh-orders')?.addEventListener('click', () => loadDeliveryOrders());
 
     // ── Duty Toggle, COD Deposit & Bank Withdraw ─────────────────────────────
     async function handleDutyToggle() {
@@ -3764,11 +3754,11 @@
       if (controlsEl) {
         const nextAction =
           status === 'placed' || status === 'confirmed' || status === 'preparing' || status === 'ready_for_pickup'
-            ? { next: 'picked_up', label: 'ACCEPT & MARK PICKED UP →' }
-            : status === 'picked_up'
-              ? { next: 'shipped', label: 'MARK SHIPPED →' }
-              : status === 'shipped'
-                ? { next: 'out_for_delivery', label: 'START OUT FOR DELIVERY →' }
+            ? { next: 'accepted', label: 'ACCEPT ORDER →' }
+            : status === 'accepted'
+              ? { next: 'picked_up', label: 'ORDER PICKED UP →' }
+              : status === 'picked_up' || status === 'shipped'
+                ? { next: 'out_for_delivery', label: 'OUT FOR DELIVERY →' }
                 : status === 'out_for_delivery' || status === 'delivery_issue'
                   ? { next: 'delivered', label: 'MARK DELIVERED ✓' }
                   : null;
@@ -3776,10 +3766,10 @@
         controlsEl.innerHTML = `
           ${nextAction ? `<button type="button" class="dp-primary-stage-cta" id="dp-active-next-btn" data-next-status="${nextAction.next}">${nextAction.label}</button>` : ''}
           <div class="delivery-stage-btns" style="border-top: none; padding-top: 0;">
+            <button type="button" class="del-stage-btn ${status === 'accepted' ? 'active' : ''}" data-active-step="accepted">✅ Accept</button>
             <button type="button" class="del-stage-btn ${status === 'picked_up' ? 'active' : ''}" data-active-step="picked_up">📦 Picked Up</button>
-            <button type="button" class="del-stage-btn ${status === 'shipped' ? 'active' : ''}" data-active-step="shipped">🚚 Shipped</button>
             <button type="button" class="del-stage-btn ${status === 'out_for_delivery' ? 'active' : ''}" data-active-step="out_for_delivery">🛵 Out for Delivery</button>
-            <button type="button" class="del-stage-btn ${status === 'delivered' ? 'active' : ''}" data-active-step="delivered">✅ Delivered</button>
+            <button type="button" class="del-stage-btn ${status === 'delivered' ? 'active' : ''}" data-active-step="delivered">🏁 Delivered</button>
             <button type="button" class="del-stage-btn issue ${status === 'delivery_issue' ? 'active' : ''}" id="dp-active-issue-toggle">⚠️ Issue / Delayed</button>
           </div>
           <div class="delivery-issue-row" id="dp-active-issue-row" style="display: none;">
@@ -3815,10 +3805,13 @@
       });
     });
 
-    async function loadDeliveryOrders() {
+    async function loadDeliveryOrders({ silent = false } = {}) {
+      if (!isUserSignedIn() || !isDeliveryRole()) return;
       renderDeliveryProfileAndWallet();
       const list = $('#dp-orders-list');
-      if (list) list.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted);">Loading live deliveries…</div>';
+      if (!silent && list && cachedOrders.length === 0) {
+        list.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted);">Loading live deliveries…</div>';
+      }
       try {
         const res = await apiFetch('/delivery/orders');
         cachedOrders = Array.isArray(res?.data) ? res.data : [];
@@ -3828,7 +3821,9 @@
         renderActiveDeliveryCard();
         renderDeliveryOrders();
       } catch (err) {
-        if (list) list.innerHTML = `<div style="padding: 24px; text-align: center; color: var(--nonveg-red);">Could not load delivery orders: ${escapeHtml(err.message)}</div>`;
+        if (!silent && list) {
+          list.innerHTML = `<div style="padding: 24px; text-align: center; color: var(--nonveg-red);">Could not load delivery orders: ${escapeHtml(err.message)}</div>`;
+        }
       }
     }
 
@@ -3848,10 +3843,10 @@
       }
 
       const stageButtons = [
+        { key: 'accepted', label: '✅ Accept' },
         { key: 'picked_up', label: '📦 Picked Up' },
-        { key: 'shipped', label: '🚚 Shipped' },
         { key: 'out_for_delivery', label: '🛵 Out for Delivery' },
-        { key: 'delivered', label: '✅ Delivered' },
+        { key: 'delivered', label: '🏁 Delivered' },
       ];
 
       list.innerHTML = filtered.map((o) => {
@@ -4362,8 +4357,14 @@
 
     const payload = {
       customerId: state.user?._id || state.user?.id || undefined,
+      customerName,
+      customerPhone,
       restaurantId: state.cart.restaurantId,
       restaurantSlug: state.cart.restaurantSlug,
+      restaurantName: state.cart.restaurantName || 'Restaurant',
+      deliveryAddress: `${addressText}, PIN: ${pincode}`,
+      totalAmount: pricing.grandTotal,
+      paymentMethod: isCod ? 'COD' : 'Prepaid',
       items: orderItems,
       pricing: {
         itemTotal: pricing.itemTotal,
@@ -4630,11 +4631,12 @@
   ];
 
   const ORDER_STATUS_META = {
-    placed: { label: 'Order Placed', hint: 'Sent to restaurant for acceptance' },
+    placed: { label: 'Order Placed', hint: 'Sent to restaurant & nearby delivery partners' },
     confirmed: { label: 'Confirmed', hint: 'Restaurant accepted your order' },
     preparing: { label: 'Kitchen Preparing', hint: 'Chef is freshly preparing your meal' },
     ready_for_pickup: { label: 'Ready for Pickup', hint: 'Packed & waiting for delivery partner' },
-    picked_up: { label: 'Accepted / Picked Up', hint: 'Delivery partner has picked up your order' },
+    accepted: { label: 'Accepted by Rider', hint: 'Delivery partner accepted your order & is heading to the restaurant' },
+    picked_up: { label: 'Order Picked Up', hint: 'Delivery partner has picked up your order' },
     shipped: { label: 'Shipped', hint: 'Order is in transit from restaurant hub' },
     out_for_delivery: { label: 'Out for Delivery', hint: 'Delivery partner is on the way to you' },
     delivery_issue: { label: 'Delivery Issue / Delayed', hint: 'Delivery partner reported a delay or issue' },
@@ -5164,7 +5166,7 @@
       if (state.currentPage === 'orders') {
         fetchCustomerOrders({ showLoader: false });
       }
-    }, 8000);
+    }, 3500);
   }
 
   function stopOrdersLiveTimers() {
@@ -5678,9 +5680,10 @@
       return;
     }
 
-    if (initialHash === '#partner/login' || initialPath === '/partner/login') {
-      window.history.replaceState({ page: 'partner-login', idx: 0 }, '', '#partner/login');
-      showPage('partner-login', { skipHistory: true });
+    if (initialHash === '#partner/dashboard' || initialHash === '#partner/profile' || initialPath === '/partner/dashboard' || initialPath === '/partner/profile') {
+      window.history.replaceState({ page: 'home', idx: 0 }, '', window.location.pathname + window.location.search);
+      openAuthModal('login');
+      document.querySelector('.auth-role-pill[data-login-role="delivery"]')?.click();
       return;
     }
     if (initialHash.startsWith('#restaurant/')) {
