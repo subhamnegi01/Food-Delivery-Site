@@ -8117,3 +8117,150 @@ ol {
     font-size: 23px;
   }
 }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+ * LIVE ORDER TRACKING: ASSIGNED RIDER CARD & 4-DIGIT HANDOVER PIN
+ * ═════════════════════════════════════════════════════════════════════════════ */
+
+.order-rider-pin-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  margin: 10px 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 70%);
+  border: 1px solid #bbf7d0;
+}
+
+.order-rider-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.order-rider-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #059669;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.order-rider-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-primary, #191c28);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.order-rider-rating {
+  font-size: 11px;
+  font-weight: 800;
+  background: #fef3c7;
+  color: #b45309;
+  padding: 1px 7px;
+  border-radius: 9999px;
+}
+
+.order-rider-vehicle {
+  font-size: 12px;
+  color: var(--text-secondary, #585c72);
+  margin-top: 2px;
+}
+
+.order-rider-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.order-rider-call-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.order-pin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: #fff7ed;
+  border: 1.5px dashed #fb923c;
+  color: #9a3412;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.order-pin-digits {
+  font-family: 'Courier New', monospace;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #ea580c;
+  background: #ffffff;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #fed7aa;
+}
+
+.dp-pin-verify-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+.dp-pin-input {
+  width: 118px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1.5px solid #fb923c;
+  background: #ffffff;
+  font-family: 'Courier New', monospace;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  text-align: center;
+  color: #191c28;
+  outline: none;
+}
+
+.dp-pin-input:focus {
+  border-color: #ea580c;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
+}
+
+.dp-pin-error {
+  width: 100%;
+  font-size: 12px;
+  font-weight: 700;
+  color: #dc2626;
+  display: none;
+}

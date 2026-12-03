@@ -3873,7 +3873,18 @@
                   ? { next: 'delivered', label: 'MARK DELIVERED ✓' }
                   : null;
 
+        const showPinBar = nextAction?.next === 'delivered';
         controlsEl.innerHTML = `
+          <div class="dp-pin-verify-bar" id="dp-active-pin-bar" style="display: ${showPinBar ? 'flex' : 'none'};">
+            <div style="flex: 1; min-width: 170px;">
+              <div style="font-size: 12.5px; font-weight: 800; color: #9a3412;">🔐 Delivery Handover PIN</div>
+              <div style="font-size: 11.5px; color: #c2410c;">Ask the customer for their 4-digit PIN before marking delivered</div>
+            </div>
+            <input type="text" class="dp-pin-input" id="dp-active-pin-input" maxlength="4" inputmode="numeric" placeholder="••••"
+              oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" />
+            ${showPinBar ? '' : `<button type="button" class="del-stage-btn active" id="dp-active-pin-confirm">Verify &amp; Deliver ✓</button>`}
+            <div class="dp-pin-error" id="dp-active-pin-error"></div>
+          </div>
           ${nextAction ? `<button type="button" class="dp-primary-stage-cta" id="dp-active-next-btn" data-next-status="${nextAction.next}">${nextAction.label}</button>` : ''}
           <div class="delivery-stage-btns" style="border-top: none; padding-top: 0;">
             <button type="button" class="del-stage-btn ${status === 'accepted' ? 'active' : ''}" data-active-step="accepted">✅ Accept</button>
@@ -3888,9 +3899,39 @@
           </div>
         `;
 
-        $('#dp-active-next-btn')?.addEventListener('click', () => updateDeliveryOrderStatus(activeOrder._id, nextAction.next, ''));
+        const attemptActiveDeliver = () => {
+          const pinBar = $('#dp-active-pin-bar');
+          const pinInput = $('#dp-active-pin-input');
+          const pinErr = $('#dp-active-pin-error');
+          if (pinBar && pinBar.style.display === 'none') {
+            pinBar.style.display = 'flex';
+            pinInput?.focus();
+            return;
+          }
+          const pin = (pinInput?.value || '').trim();
+          if (!/^\d{4}$/.test(pin)) {
+            if (pinErr) {
+              pinErr.textContent = '⚠️ Please enter the 4-digit Delivery Handover PIN from the customer.';
+              pinErr.style.display = 'block';
+            }
+            pinInput?.focus();
+            showToast('🔐 Enter the 4-digit Delivery PIN first', 'error');
+            return;
+          }
+          if (pinErr) pinErr.style.display = 'none';
+          updateDeliveryOrderStatus(activeOrder._id, 'delivered', '', pin, pinErr);
+        };
+
+        $('#dp-active-next-btn')?.addEventListener('click', () => {
+          if (nextAction.next === 'delivered') attemptActiveDeliver();
+          else updateDeliveryOrderStatus(activeOrder._id, nextAction.next, '');
+        });
+        $('#dp-active-pin-confirm')?.addEventListener('click', attemptActiveDeliver);
         controlsEl.querySelectorAll('[data-active-step]').forEach((b) => {
-          b.addEventListener('click', () => updateDeliveryOrderStatus(activeOrder._id, b.dataset.activeStep, ''));
+          b.addEventListener('click', () => {
+            if (b.dataset.activeStep === 'delivered') attemptActiveDeliver();
+            else updateDeliveryOrderStatus(activeOrder._id, b.dataset.activeStep, '');
+          });
         });
         $('#dp-active-issue-toggle')?.addEventListener('click', () => {
           const r = $('#dp-active-issue-row');
@@ -4002,12 +4043,42 @@
               <input type="text" id="del-issue-note-ws-${o._id}" placeholder="Enter delay or issue reason…" value="${escapeHtml(o.deliveryNote || '')}" />
               <button type="button" data-del-issue-save="ws-${o._id}" data-real-id="${o._id}">Save Issue</button>
             </div>
+            <div class="dp-pin-verify-bar" id="del-pin-row-ws-${o._id}" style="display: none; margin-top: 8px; margin-bottom: 0;">
+              <span style="font-size: 12px; font-weight: 700; color: #9a3412;">🔐 Customer 4-Digit PIN:</span>
+              <input type="text" class="dp-pin-input" id="del-pin-input-ws-${o._id}" maxlength="4" inputmode="numeric" placeholder="••••"
+                oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" />
+              <button type="button" class="del-stage-btn active" data-del-pin-confirm="${o._id}">Verify &amp; Deliver ✓</button>
+              <div class="dp-pin-error" id="del-pin-err-ws-${o._id}"></div>
+            </div>
           </div>
         `;
       }).join('');
 
       list.querySelectorAll('[data-del-status]').forEach((btn) => {
-        btn.addEventListener('click', () => updateDeliveryOrderStatus(btn.dataset.delId, btn.dataset.delStatus, ''));
+        btn.addEventListener('click', () => {
+          if (btn.dataset.delStatus === 'delivered') {
+            const row = $(`#del-pin-row-ws-${btn.dataset.delId}`);
+            if (row) {
+              row.style.display = 'flex';
+              $(`#del-pin-input-ws-${btn.dataset.delId}`)?.focus();
+            }
+            return;
+          }
+          updateDeliveryOrderStatus(btn.dataset.delId, btn.dataset.delStatus, '');
+        });
+      });
+      list.querySelectorAll('[data-del-pin-confirm]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const oid = btn.dataset.delPinConfirm;
+          const pin = ($(`#del-pin-input-ws-${oid}`)?.value || '').trim();
+          const errEl = $(`#del-pin-err-ws-${oid}`);
+          if (!/^\d{4}$/.test(pin)) {
+            if (errEl) { errEl.textContent = '⚠️ Enter 4-digit Delivery PIN'; errEl.style.display = 'block'; }
+            return;
+          }
+          if (errEl) errEl.style.display = 'none';
+          updateDeliveryOrderStatus(oid, 'delivered', '', pin, errEl);
+        });
       });
       list.querySelectorAll('[data-del-issue-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -4027,16 +4098,20 @@
       });
     }
 
-    async function updateDeliveryOrderStatus(id, status, note) {
+    async function updateDeliveryOrderStatus(id, status, note, deliveryPin = '', inlineErrEl = null) {
       try {
         const res = await apiFetch(`/delivery/orders/${id}/status`, {
           method: 'PATCH',
-          body: JSON.stringify({ status, note }),
+          body: JSON.stringify({ status, note, ...(deliveryPin ? { deliveryPin } : {}) }),
         });
         showToast(`🚚 ${res.message || 'Status updated!'}`);
         await loadDeliveryOrders();
         refreshActiveOrdersBadge();
       } catch (err) {
+        if (inlineErrEl) {
+          inlineErrEl.textContent = `❌ ${err.message || 'Invalid Delivery PIN'}`;
+          inlineErrEl.style.display = 'block';
+        }
         showToast(`❌ ${err.message || 'Could not update status'}`, 'error');
       }
     }
@@ -4734,8 +4809,8 @@
 
   const ORDER_STEPS = [
     { key: 'placed', label: 'Order Placed', icon: '📝', tsKey: 'placedAt' },
-    { key: 'confirmed', label: 'Confirmed', icon: '✅', tsKey: 'confirmedAt' },
-    { key: 'preparing', label: 'Kitchen Preparing', icon: '👨‍🍳', tsKey: 'preparingAt' },
+    { key: 'preparing', label: 'Preparing', icon: '👨‍🍳', tsKey: 'preparingAt' },
+    { key: 'picked_up', label: 'Picked Up', icon: '📦', tsKey: 'pickedUpAt' },
     { key: 'out_for_delivery', label: 'Out for Delivery', icon: '🛵', tsKey: 'outForDeliveryAt' },
     { key: 'delivered', label: 'Delivered', icon: '🎉', tsKey: 'deliveredAt' },
   ];
@@ -4870,8 +4945,8 @@
     }
 
     const normalizedStatus =
-      orderStatus === 'ready_for_pickup' ? 'preparing' :
-      (orderStatus === 'picked_up' || orderStatus === 'shipped' || orderStatus === 'delivery_issue') ? 'out_for_delivery' :
+      (orderStatus === 'confirmed' || orderStatus === 'accepted' || orderStatus === 'ready_for_pickup') ? 'preparing' :
+      (orderStatus === 'shipped' || orderStatus === 'delivery_issue') ? 'out_for_delivery' :
       orderStatus;
     let activeIdx = ORDER_STEPS.findIndex((s) => s.key === normalizedStatus);
     if (activeIdx === -1) activeIdx = 0;
@@ -5015,6 +5090,31 @@
           ` : ''}
 
           ${renderOrderStepper(status, order.statusTimestamps)}
+          ${(active || order.assignedRiderName) ? `
+            <div class="order-rider-pin-card">
+              <div class="order-rider-left">
+                <div class="order-rider-avatar">🛵</div>
+                <div>
+                  <div class="order-rider-name">
+                    <span>${escapeHtml(order.assignedRiderName || 'Assigning Delivery Partner…')}</span>
+                    ${order.assignedRiderName ? `<span class="order-rider-rating">★ ${Number(order.assignedRiderRating || 4.9).toFixed(1)}</span>` : ''}
+                  </div>
+                  <div class="order-rider-vehicle">
+                    ${order.assignedRiderVehicle ? escapeHtml(order.assignedRiderVehicle) : 'Nearest online rider will accept shortly'}
+                  </div>
+                </div>
+              </div>
+              <div class="order-rider-right">
+                ${order.assignedRiderPhone ? `<a href="tel:${escapeHtml(order.assignedRiderPhone)}" class="order-rider-call-btn">📞 Call Rider</a>` : ''}
+                ${active && order.deliveryPin ? `
+                  <div class="order-pin-badge" title="Share this 4-digit PIN with your delivery partner at handover">
+                    <span>🔐 Delivery PIN</span>
+                    <span class="order-pin-digits">${escapeHtml(order.deliveryPin)}</span>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          ` : ''}
           ${order.deliveryNote ? `
             <div class="order-delivery-note-alert ${status === 'delivery_issue' ? 'is-issue' : ''}">
               <span>${status === 'delivery_issue' ? '⚠️' : '🚚'}</span>

@@ -73,6 +73,9 @@ router.post('/', async (req, res) => {
     payload.paymentMethod = rawPayMethod === 'COD' ? 'COD' : 'Prepaid';
     payload.deliveryStatus = 'Pending Rider';
     payload.orderStatus = 'placed';
+    if (!payload.deliveryPin) {
+      payload.deliveryPin = String(Math.floor(1000 + Math.random() * 9000));
+    }
 
     // Ensure each item has a valid ObjectId for menuItemId
     if (Array.isArray(payload.items)) {

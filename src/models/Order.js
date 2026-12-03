@@ -173,6 +173,35 @@ const OrderSchema = new Schema(
       default: null,
     },
 
+    assignedRiderName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
+    assignedRiderPhone: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
+    assignedRiderRating: {
+      type: Number,
+      default: 4.9,
+    },
+
+    assignedRiderVehicle: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
+    deliveryPin: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
     deliveryAddress: {
       type: String,
       trim: true,
@@ -300,6 +329,9 @@ OrderSchema.pre('validate', async function () {
     ].join('');
     const randomPart = crypto.randomBytes(3).toString('hex').toUpperCase();
     this.orderId = `KH-${datePart}-${randomPart}`;
+  }
+  if (!this.deliveryPin) {
+    this.deliveryPin = String(Math.floor(1000 + Math.random() * 9000));
   }
 });
 

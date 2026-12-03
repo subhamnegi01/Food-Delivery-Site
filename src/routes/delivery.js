@@ -112,11 +112,15 @@ router.get('/orders', requireDelivery, async (req, res) => {
       .limit(60)
       .lean();
 
-    const orders = rawOrders.map((o) => ({
-      ...o,
-      userId: o.customerId || o.userId,
-      totalAmount: o.pricing?.grandTotal ?? o.totalAmount ?? 0,
-    }));
+    const orders = rawOrders.map((o) => {
+      const { deliveryPin, ...safeOrder } = o;
+      return {
+        ...safeOrder,
+        hasDeliveryPin: Boolean(deliveryPin),
+        userId: o.customerId || o.userId,
+        totalAmount: o.pricing?.grandTotal ?? o.totalAmount ?? 0,
+      };
+    });
 
     const deliveredOrders = orders.filter((o) => o.orderStatus === 'delivered');
     const tripFare = deliveredOrders.reduce(
@@ -280,10 +284,25 @@ router.patch('/orders/:id/status', requireDelivery, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Cannot update a cancelled order' });
     }
 
-    // Assign delivery partner if not already assigned
-    if (!order.deliveryPartnerId) {
-      order.deliveryPartnerId = req.deliveryUser._id;
+    // Verify 4-digit Delivery Handover PIN before marking Delivered
+    if (status === 'delivered' && order.deliveryPin) {
+      const enteredPin = String(req.body?.deliveryPin || '').trim();
+      if (!/^\d{4}$/.test(enteredPin) || enteredPin !== String(order.deliveryPin).trim()) {
+        return res.status(400).json({
+          success: false,
+          code: 'INVALID_DELIVERY_PIN',
+          error: 'Invalid 4-digit Delivery Handover PIN. Ask the customer for their PIN before marking delivered.',
+        });
+      }
     }
+
+    // Assign delivery partner & store rider metadata on the order
+    const dp = req.deliveryUser.deliveryProfile || {};
+    order.deliveryPartnerId = req.deliveryUser._id;
+    order.assignedRiderName = req.deliveryUser.name || 'Delivery Partner';
+    order.assignedRiderPhone = req.deliveryUser.phone || '';
+    order.assignedRiderRating = Number(dp.rating || 4.9);
+    order.assignedRiderVehicle = [dp.vehicleType, dp.vehicleNumber].filter(Boolean).join(' • ') || 'Honda Activa EV • DL-01-EV-4821';
 
     order.orderStatus = status;
     order.deliveryStatus = DELIVERY_STATUS_MAP[status] || order.deliveryStatus || 'Pending Rider';
@@ -328,10 +347,13 @@ router.patch('/orders/:id/status', requireDelivery, async (req, res) => {
 
     orderEvents.emit('order:updated', order.toObject ? order.toObject() : order);
 
+    const safeData = order.toObject ? order.toObject() : { ...order };
+    delete safeData.deliveryPin;
+
     res.json({
       success: true,
       message: `Order #${order.orderId} updated to ${status.replace(/_/g, ' ').toUpperCase()}`,
-      data: order,
+      data: safeData,
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
