@@ -8250,6 +8250,10 @@ ol {
   text-align: center;
   color: #191c28;
   outline: none;
+  pointer-events: auto;
+  user-select: text;
+  position: relative;
+  z-index: 2;
 }
 
 .dp-pin-input:focus {

@@ -3591,6 +3591,9 @@
     let cachedStats = {};
     let deliveryPollTimer = null;
     let deliveryEventSource = null;
+    let enteredDeliveryPin = '';
+    let enteredDeliveryPinOrderId = '';
+    const queuePins = {};
 
     function stopDeliveryLiveSync() {
       if (deliveryPollTimer) {
@@ -3873,15 +3876,19 @@
                   ? { next: 'delivered', label: 'MARK DELIVERED ✓' }
                   : null;
 
+        if (enteredDeliveryPinOrderId !== activeOrder._id) {
+          enteredDeliveryPin = '';
+          enteredDeliveryPinOrderId = activeOrder._id;
+        }
         const showPinBar = nextAction?.next === 'delivered';
+        const savedPinVal = enteredDeliveryPinOrderId === activeOrder._id ? enteredDeliveryPin : '';
         controlsEl.innerHTML = `
           <div class="dp-pin-verify-bar" id="dp-active-pin-bar" style="display: ${showPinBar ? 'flex' : 'none'};">
             <div style="flex: 1; min-width: 170px;">
               <div style="font-size: 12.5px; font-weight: 800; color: #9a3412;">🔐 Delivery Handover PIN</div>
               <div style="font-size: 11.5px; color: #c2410c;">Ask the customer for their 4-digit PIN before marking delivered</div>
             </div>
-            <input type="text" class="dp-pin-input" id="dp-active-pin-input" maxlength="4" inputmode="numeric" placeholder="••••"
-              oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" />
+            <input type="text" class="dp-pin-input" id="dp-active-pin-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="••••" value="${escapeHtml(savedPinVal)}" />
             ${showPinBar ? '' : `<button type="button" class="del-stage-btn active" id="dp-active-pin-confirm">Verify &amp; Deliver ✓</button>`}
             <div class="dp-pin-error" id="dp-active-pin-error"></div>
           </div>
@@ -3899,6 +3906,16 @@
           </div>
         `;
 
+        const activePinEl = $('#dp-active-pin-input');
+        activePinEl?.addEventListener('input', (e) => {
+          const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+          if (e.target.value !== digits) e.target.value = digits;
+          enteredDeliveryPin = digits;
+          enteredDeliveryPinOrderId = activeOrder._id;
+          const pinErr = $('#dp-active-pin-error');
+          if (pinErr && digits.length > 0) pinErr.style.display = 'none';
+        });
+
         const attemptActiveDeliver = () => {
           const pinBar = $('#dp-active-pin-bar');
           const pinInput = $('#dp-active-pin-input');
@@ -3908,7 +3925,9 @@
             pinInput?.focus();
             return;
           }
-          const pin = (pinInput?.value || '').trim();
+          const domPin = (pinInput?.value || '').replace(/\D/g, '').trim();
+          const pin = domPin || enteredDeliveryPin;
+          enteredDeliveryPin = pin;
           if (!/^\d{4}$/.test(pin)) {
             if (pinErr) {
               pinErr.textContent = '⚠️ Please enter the 4-digit Delivery Handover PIN from the customer.';
@@ -3969,8 +3988,14 @@
         cachedStats = res?.stats || {};
         if (res?.deliveryProfile) cachedProfile = res.deliveryProfile;
         renderDeliveryProfileAndWallet();
-        renderActiveDeliveryCard();
-        renderDeliveryOrders();
+        const isEditingInput =
+          document.activeElement?.classList?.contains('dp-pin-input') ||
+          document.activeElement?.id === 'dp-active-issue-input' ||
+          document.activeElement?.id?.startsWith('del-issue-note-');
+        if (!(silent && isEditingInput)) {
+          renderActiveDeliveryCard();
+          renderDeliveryOrders();
+        }
       } catch (err) {
         if (!silent && list) {
           list.innerHTML = `<div style="padding: 24px; text-align: center; color: var(--nonveg-red);">Could not load delivery orders: ${escapeHtml(err.message)}</div>`;
@@ -4043,16 +4068,24 @@
               <input type="text" id="del-issue-note-ws-${o._id}" placeholder="Enter delay or issue reason…" value="${escapeHtml(o.deliveryNote || '')}" />
               <button type="button" data-del-issue-save="ws-${o._id}" data-real-id="${o._id}">Save Issue</button>
             </div>
-            <div class="dp-pin-verify-bar" id="del-pin-row-ws-${o._id}" style="display: none; margin-top: 8px; margin-bottom: 0;">
+            <div class="dp-pin-verify-bar" id="del-pin-row-ws-${o._id}" style="display: ${queuePins[o._id] ? 'flex' : 'none'}; margin-top: 8px; margin-bottom: 0;">
               <span style="font-size: 12px; font-weight: 700; color: #9a3412;">🔐 Customer 4-Digit PIN:</span>
-              <input type="text" class="dp-pin-input" id="del-pin-input-ws-${o._id}" maxlength="4" inputmode="numeric" placeholder="••••"
-                oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" />
+              <input type="text" class="dp-pin-input" id="del-pin-input-ws-${o._id}" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="••••" value="${escapeHtml(queuePins[o._id] || '')}" />
               <button type="button" class="del-stage-btn active" data-del-pin-confirm="${o._id}">Verify &amp; Deliver ✓</button>
               <div class="dp-pin-error" id="del-pin-err-ws-${o._id}"></div>
             </div>
           </div>
         `;
       }).join('');
+
+      list.querySelectorAll('.dp-pin-input').forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+          if (e.target.value !== digits) e.target.value = digits;
+          const oid = e.target.id.replace('del-pin-input-ws-', '');
+          queuePins[oid] = digits;
+        });
+      });
 
       list.querySelectorAll('[data-del-status]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -4104,6 +4137,11 @@
           method: 'PATCH',
           body: JSON.stringify({ status, note, ...(deliveryPin ? { deliveryPin } : {}) }),
         });
+        if (status === 'delivered') {
+          enteredDeliveryPin = '';
+          enteredDeliveryPinOrderId = '';
+          delete queuePins[id];
+        }
         showToast(`🚚 ${res.message || 'Status updated!'}`);
         await loadDeliveryOrders();
         refreshActiveOrdersBadge();
