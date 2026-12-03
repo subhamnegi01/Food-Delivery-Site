@@ -260,25 +260,7 @@
         </div>
       </div>
 
-      <!-- Featured Restaurants -->
-      <div class="section restaurants-section" id="featured-section">
-        <div class="container">
-          <div class="section-header">
-            <h2 class="section-title">Top Rated Near You</h2>
-            <p class="section-subtitle">Highest-rated restaurants in <span id="featured-city-label">your city</span></p>
-          </div>
-          <div class="restaurant-grid" id="featured-grid">
-            <div class="loading-skeleton" id="featured-loading">
-              <div class="skeleton-card"></div>
-              <div class="skeleton-card"></div>
-              <div class="skeleton-card"></div>
-              <div class="skeleton-card"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- All Restaurants -->
+      <!-- All Restaurants (Unified Primary Grid) -->
       <div class="section restaurants-section" id="all-restaurants-section">
         <div class="container">
           <div class="section-header-row">
@@ -303,10 +285,10 @@
                   <span>Filters</span>
                   <span class="filter-count-badge" id="filter-count-badge" style="display:none;">0</span>
                 </button>
-                <button class="filter-chip active" data-sort="rating">Top Rated</button>
-                <button class="filter-chip" data-sort="costLow">Cost: Low to High</button>
-                <button class="filter-chip" data-sort="costHigh">Cost: High to Low</button>
-                <button class="filter-chip" data-sort="delivery">Fast Delivery</button>
+                <button class="filter-chip active" id="qf-all" type="button">All</button>
+                <button class="filter-chip" id="qf-rating-4" type="button">★ Rating 4.0+</button>
+                <button class="filter-chip" data-sort="delivery" type="button">⚡ Fast Delivery</button>
+                <button class="filter-chip" data-sort="costLow" type="button">Cost: Low to High</button>
                 <label class="veg-toggle">
                   <input type="checkbox" id="veg-only-toggle" />
                   <span class="veg-dot"></span>
@@ -2412,7 +2394,7 @@
   <!-- ═══════════════════════ TOAST ═══════════════════════ -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="js/app.js?v=27"></script>
+  <script src="js/app.js?v=28"></script>
   <script src="js/ui-enhance.js?v=1" defer></script>
   <script src="js/ai-assistant.js?v=2" defer></script>
 </body>
