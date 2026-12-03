@@ -151,7 +151,13 @@ const UserSchema = new Schema(
       isOnDuty: { type: Boolean, default: true },
       vehicleType: { type: String, default: 'Honda Activa EV' },
       vehicleNumber: { type: String, default: 'DL-01-EV-4821' },
+      assignedCity: { type: String, trim: true, default: 'Delhi NCR' },
       assignedZone: { type: String, default: 'Delhi NCR (Connaught Place & Central)' },
+      requestedCityTransfer: {
+        city: { type: String, default: '' },
+        status: { type: String, enum: ['none', 'pending', 'approved', 'rejected'], default: 'none' },
+        requestedAt: { type: Date, default: null },
+      },
       rating: { type: Number, default: 4.9 },
       walletBalance: { type: Number, default: 1480 },
       codCashOnHand: { type: Number, default: 450 },

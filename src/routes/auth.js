@@ -131,7 +131,12 @@ router.post('/register', async (req, res) => {
     const passwordHash = hashPassword(password);
     const vehicleType = String(req.body.vehicleType || '').trim() || 'Electric Scooter';
     const vehicleNumber = String(req.body.vehicleNumber || '').trim() || 'DL-01-EV-4821';
-    const assignedZone = String(req.body.assignedZone || '').trim() || 'Delhi NCR (Central Zone)';
+    const assignedCity = String(req.body.assignedCity || '').trim();
+    const assignedZone = String(req.body.assignedZone || '').trim() || (assignedCity ? `${assignedCity} Central` : 'Delhi NCR (Central Zone)');
+
+    if (assignedRole === 'delivery' && !assignedCity) {
+      return res.status(400).json({ success: false, error: 'Please select your Assigned City for deliveries' });
+    }
 
     const user = await User.create({
       name: name.trim(),
@@ -147,6 +152,7 @@ router.post('/register', async (req, res) => {
           isOnDuty: true,
           vehicleType,
           vehicleNumber,
+          assignedCity,
           assignedZone,
           rating: 4.9,
         },
@@ -232,6 +238,7 @@ router.post('/login', async (req, res) => {
             isOnDuty: true,
             vehicleType: 'Honda Activa EV',
             vehicleNumber: 'DL-01-EV-4821',
+            assignedCity: 'Delhi NCR',
             assignedZone: 'Delhi NCR (Connaught Place & Central)',
             rating: 4.9,
             walletBalance: 1480,

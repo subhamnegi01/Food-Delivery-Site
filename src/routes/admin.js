@@ -222,12 +222,60 @@ router.get('/users', requireAdmin, async (req, res) => {
  */
 router.get('/approvals', requireAdmin, async (req, res) => {
   try {
-    const pendingUsers = await User.find({ accountStatus: 'pending' })
-      .select('name email phone role accountStatus deliveryProfile createdAt')
-      .sort({ createdAt: -1 })
-      .lean();
+    const [pendingUsers, cityTransfers] = await Promise.all([
+      User.find({ accountStatus: 'pending' })
+        .select('name email phone role accountStatus deliveryProfile createdAt')
+        .sort({ createdAt: -1 })
+        .lean(),
+      User.find({ 'deliveryProfile.requestedCityTransfer.status': 'pending' })
+        .select('name email phone role deliveryProfile')
+        .sort({ updatedAt: -1 })
+        .lean(),
+    ]);
 
-    res.json({ success: true, count: pendingUsers.length, data: pendingUsers });
+    res.json({
+      success: true,
+      count: pendingUsers.length + cityTransfers.length,
+      data: pendingUsers,
+      cityTransfers,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * PATCH /api/admin/users/:id/city-transfer
+ * Approve or Reject a Delivery Partner's city transfer request
+ */
+router.patch('/users/:id/city-transfer', requireAdmin, async (req, res) => {
+  try {
+    const { action } = req.body || {};
+    if (!['approve', 'reject'].includes(action)) {
+      return res.status(400).json({ success: false, error: 'Invalid action. Use approve or reject.' });
+    }
+    const user = await User.findById(req.params.id);
+    if (!user || !user.deliveryProfile?.requestedCityTransfer?.city) {
+      return res.status(404).json({ success: false, error: 'City transfer request not found' });
+    }
+    const targetCity = user.deliveryProfile.requestedCityTransfer.city;
+    if (action === 'approve') {
+      user.deliveryProfile.assignedCity = targetCity;
+      user.deliveryProfile.assignedZone = `${targetCity} Central`;
+      user.deliveryProfile.requestedCityTransfer.status = 'approved';
+    } else {
+      user.deliveryProfile.requestedCityTransfer.status = 'rejected';
+    }
+    user.markModified('deliveryProfile');
+    await user.save();
+
+    res.json({
+      success: true,
+      message: action === 'approve'
+        ? `${user.name} transferred to ${targetCity}!`
+        : `City transfer request for ${user.name} rejected.`,
+      data: { id: user._id, assignedCity: user.deliveryProfile.assignedCity },
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

@@ -167,6 +167,13 @@ const OrderSchema = new Schema(
       index: true,
     },
 
+    city: {
+      type: String,
+      trim: true,
+      default: '',
+      index: true,
+    },
+
     deliveryPartnerId: {
       type: Schema.Types.ObjectId,
       ref: 'User',

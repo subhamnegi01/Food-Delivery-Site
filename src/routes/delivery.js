@@ -100,8 +100,18 @@ router.get('/stream', requireDelivery, (req, res) => {
  * GET /api/delivery/orders
  * Returns assigned & active platform orders for delivery partners
  */
+function normalizeCity(city) {
+  const raw = String(city || '').trim().toLowerCase();
+  if (raw === 'delhi' || raw === 'new delhi') return 'delhi ncr';
+  return raw;
+}
+
 router.get('/orders', requireDelivery, async (req, res) => {
   try {
+    const dp = req.deliveryUser.deliveryProfile || {};
+    const partnerCity = dp.assignedCity || 'Delhi NCR';
+    const isAdmin = String(req.deliveryUser.role || '').toLowerCase() === 'admin';
+
     const rawOrders = await Order.find({
       orderStatus: { $ne: 'cancelled' },
     })
@@ -109,13 +119,21 @@ router.get('/orders', requireDelivery, async (req, res) => {
       .populate('customerId', 'name email phone')
       .populate('deliveryPartnerId', 'name phone')
       .sort({ createdAt: -1 })
-      .limit(60)
+      .limit(100)
       .lean();
 
-    const orders = rawOrders.map((o) => {
+    const cityScopedOrders = isAdmin
+      ? rawOrders
+      : rawOrders.filter((o) => {
+          const orderCity = o.city || o.restaurantCity || o.restaurantId?.city || '';
+          return normalizeCity(orderCity) === normalizeCity(partnerCity);
+        });
+
+    const orders = cityScopedOrders.map((o) => {
       const { deliveryPin, ...safeOrder } = o;
       return {
         ...safeOrder,
+        city: o.city || o.restaurantCity || o.restaurantId?.city || '',
         hasDeliveryPin: Boolean(deliveryPin),
         userId: o.customerId || o.userId,
         totalAmount: o.pricing?.grandTotal ?? o.totalAmount ?? 0,
@@ -129,7 +147,6 @@ router.get('/orders', requireDelivery, async (req, res) => {
     );
     const surgePay = deliveredOrders.length * 15;
     const tips = deliveredOrders.length * 20;
-    const dp = req.deliveryUser.deliveryProfile || {};
     const walletBalance = typeof dp.walletBalance === 'number' ? dp.walletBalance : (1480 + tripFare + surgePay + tips);
     const codCashOnHand = typeof dp.codCashOnHand === 'number' ? dp.codCashOnHand : 450;
 
@@ -152,14 +169,50 @@ router.get('/orders', requireDelivery, async (req, res) => {
       isOnDuty: dp.isOnDuty !== undefined ? Boolean(dp.isOnDuty) : true,
       vehicleType: dp.vehicleType || 'Honda Activa EV',
       vehicleNumber: dp.vehicleNumber || 'DL-01-EV-4821',
-      assignedZone: dp.assignedZone || 'Delhi NCR (Connaught Place & Central)',
+      assignedCity: partnerCity,
+      assignedZone: dp.assignedZone || `${partnerCity} Central`,
+      requestedCityTransfer: dp.requestedCityTransfer || { city: '', status: 'none' },
       rating: dp.rating || 4.9,
       walletBalance,
       codCashOnHand,
       kyc: dp.kyc || { aadhaar: 'verified', drivingLicense: 'verified', rc: 'verified' },
     };
 
-    res.json({ success: true, count: orders.length, stats, deliveryProfile, data: orders });
+    res.json({ success: true, assignedCity: partnerCity, count: orders.length, stats, deliveryProfile, data: orders });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * POST /api/delivery/city-transfer
+ * Request a delivery city transfer (requires Admin approval)
+ */
+router.post('/city-transfer', requireDelivery, async (req, res) => {
+  try {
+    const requestedCity = String(req.body?.city || '').trim();
+    if (!requestedCity) {
+      return res.status(400).json({ success: false, error: 'Please select a target city' });
+    }
+    const user = await User.findById(req.deliveryUser._id);
+    if (!user) return res.status(404).json({ success: false, error: 'User not found' });
+    if (!user.deliveryProfile) user.deliveryProfile = {};
+    if (normalizeCity(user.deliveryProfile.assignedCity) === normalizeCity(requestedCity)) {
+      return res.status(400).json({ success: false, error: `You are already assigned to ${requestedCity}` });
+    }
+    user.deliveryProfile.requestedCityTransfer = {
+      city: requestedCity,
+      status: 'pending',
+      requestedAt: new Date(),
+    };
+    user.markModified('deliveryProfile');
+    await user.save();
+
+    res.json({
+      success: true,
+      message: `City transfer request to ${requestedCity} sent to Admin for approval!`,
+      deliveryProfile: user.deliveryProfile,
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -275,9 +328,19 @@ router.patch('/orders/:id/status', requireDelivery, async (req, res) => {
       ? { $or: [{ _id: idParam }, { orderId: idParam }] }
       : { orderId: idParam };
 
-    const order = await Order.findOne(query);
+    const order = await Order.findOne(query).populate('restaurantId', 'city');
     if (!order) {
       return res.status(404).json({ success: false, error: 'Order not found' });
+    }
+
+    const isAdmin = String(req.deliveryUser.role || '').toLowerCase() === 'admin';
+    const partnerCity = req.deliveryUser.deliveryProfile?.assignedCity || 'Delhi NCR';
+    const orderCity = order.city || order.restaurantCity || order.restaurantId?.city || '';
+    if (!isAdmin && orderCity && normalizeCity(orderCity) !== normalizeCity(partnerCity)) {
+      return res.status(403).json({
+        success: false,
+        error: `This order is in ${orderCity}, outside your assigned delivery city (${partnerCity}).`,
+      });
     }
 
     if (order.orderStatus === 'cancelled') {
