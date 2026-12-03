@@ -927,7 +927,6 @@
     state.pagination.page = 1;
     localStorage.setItem('kh_city', city);
     $('#current-city-label').textContent = city;
-    $('#featured-city-label').textContent = city;
 
     // Update active states
     $$('.city-card').forEach((c) => c.classList.toggle('active', c.dataset.city === city));
@@ -935,7 +934,6 @@
     $$('.state-city-chip').forEach((c) => c.classList.toggle('active', c.dataset.city === city));
 
     MapService.panMapToCity(city);
-    loadFeaturedRestaurants();
     loadAllRestaurants();
     showToast(`📍 Showing restaurants in ${city}`);
   }
@@ -1001,35 +999,6 @@
     };
     list.sort(sorters[state.sort] || sorters.rating);
     return list;
-  }
-
-  async function loadFeaturedRestaurants() {
-    const grid = $('#featured-grid');
-    if (!grid) return;
-    grid.innerHTML = '<div class="loading-skeleton"><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div></div>';
-    try {
-      let url = '/restaurants/featured';
-      if (state.currentCity && state.currentCity !== 'All India') url += `?city=${encodeURIComponent(state.currentCity)}`;
-      const { data } = await apiFetch(url);
-      grid.innerHTML = '';
-      if (!data || data.length === 0) {
-        grid.innerHTML = '<p style="color:var(--text-muted);grid-column:1/-1;text-align:center;padding:40px;">No top-rated restaurants found.</p>';
-        return;
-      }
-      data.forEach((r) => grid.appendChild(createRestaurantCard(r)));
-    } catch (err) {
-      let list = [...FALLBACK_RESTAURANTS];
-      if (state.currentCity && state.currentCity !== 'All India') {
-        list = list.filter((r) => r.city === state.currentCity);
-      }
-      list.sort((a, b) => b.rating - a.rating);
-      grid.innerHTML = '';
-      if (list.length === 0) {
-        grid.innerHTML = '<p style="color:var(--text-muted);grid-column:1/-1;text-align:center;padding:40px;">No top-rated restaurants found.</p>';
-        return;
-      }
-      list.slice(0, 8).forEach((r) => grid.appendChild(createRestaurantCard(r)));
-    }
   }
 
 
@@ -1733,10 +1702,29 @@
   //  FILTERS & SEARCH
   // ═══════════════════════════════════════════════════════════════════════════
 
+  // Quick-filter pills
+  $('#qf-all')?.addEventListener('click', () => {
+    state.sort = 'rating';
+    state.minRating = 0;
+    state.vegOnly = false;
+    state.cuisineFilter = '';
+    state.costRange = 'all';
+    state.pagination.page = 1;
+    updateFilterUI();
+    loadAllRestaurants();
+  });
+
+  $('#qf-rating-4')?.addEventListener('click', () => {
+    state.minRating = state.minRating >= 4 ? 0 : 4;
+    state.pagination.page = 1;
+    updateFilterUI();
+    loadAllRestaurants();
+  });
+
   // Sort chips
   $$('.filter-chip[data-sort]').forEach((chip) => {
     chip.addEventListener('click', () => {
-      state.sort = chip.dataset.sort;
+      state.sort = state.sort === chip.dataset.sort ? 'rating' : chip.dataset.sort;
       state.pagination.page = 1;
       updateFilterUI();
       loadAllRestaurants();
@@ -1774,6 +1762,9 @@
     }
 
     // Synchronize quick chips in the filter bar
+    const isAllDefault = count === 0;
+    $('#qf-all')?.classList.toggle('active', isAllDefault);
+    $('#qf-rating-4')?.classList.toggle('active', state.minRating >= 4);
     $$('.filter-chip[data-sort]').forEach((c) => {
       c.classList.toggle('active', c.dataset.sort === state.sort);
     });
@@ -3156,7 +3147,6 @@
         showToast('🌱 Database successfully re-seeded!');
         loadAdminStats();
         loadAllRestaurants();
-        loadFeaturedRestaurants();
       } catch (err) {
         showToast('🔄 Platform data reset');
       }
@@ -3248,7 +3238,6 @@
         $('#admin-add-rest-form')?.reset();
         $(`#admin-tab-restaurants`)?.click();
         loadAllRestaurants();
-        loadFeaturedRestaurants();
         loadAdminStats();
       } catch (err) {
         showToast(`❌ Error: ${err.message || 'Could not add restaurant'}`);
@@ -5843,11 +5832,9 @@
     }
 
     $('#current-city-label').textContent = state.currentCity;
-    $('#featured-city-label').textContent = state.currentCity;
 
     await Promise.all([
       loadCities(),
-      loadFeaturedRestaurants(),
       loadAllRestaurants(),
     ]);
 
