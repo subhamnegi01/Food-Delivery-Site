@@ -1136,15 +1136,23 @@
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
-  // ─── Boot & Strict Customer-Only Visibility ────────────────────────────────
+  // ─── Boot & Strict Customer-Home-Only Visibility ───────────────────────────
+  function isOverlayOrSecondaryViewOpen() {
+    const homeActive = document.getElementById('page-home')?.classList.contains('active');
+    if (!homeActive) return true;
+    if (document.getElementById('cart-drawer')?.classList.contains('open')) return true;
+    if (document.getElementById('cart-overlay')?.classList.contains('open')) return true;
+    if (document.querySelector('.auth-modal.open, .auth-overlay.open, .modal.open')) return true;
+    return false;
+  }
+
   function syncRoleVisibility() {
     const host = document.getElementById('khaanahub-ai-root');
     if (!host) return;
     const session = getCustomerSession();
-    const allowed = Boolean(session);
-    host.style.display = allowed ? '' : 'none';
 
-    if (!allowed) {
+    if (!session) {
+      host.style.display = 'none';
       aiState.isOpen = false;
       aiState.loadedUserId = null;
       aiState.messages = [];
@@ -1157,8 +1165,22 @@
       const banner = document.getElementById('kh-ai-sync-banner');
       if (banner) banner.remove();
       renderChatUI();
-    } else if (aiState.loadedUserId !== session.userId) {
+      return;
+    }
+
+    if (aiState.loadedUserId !== session.userId) {
       loadCustomerChatHistory();
+    }
+
+    const blockedByViewOrModal = isOverlayOrSecondaryViewOpen();
+    host.style.display = blockedByViewOrModal ? 'none' : '';
+    const banner = document.getElementById('kh-ai-sync-banner');
+    if (banner) {
+      banner.style.display = blockedByViewOrModal ? 'none' : '';
+    }
+    if (blockedByViewOrModal && aiState.isOpen) {
+      aiState.isOpen = false;
+      renderChatUI();
     }
   }
 
@@ -1168,8 +1190,15 @@
     setupDOMObservers();
     syncRoleVisibility();
 
+    const visibilityObserver = new MutationObserver(syncRoleVisibility);
+    document.querySelectorAll('.page, #cart-drawer, #cart-overlay, .auth-modal, .auth-overlay').forEach((el) => {
+      visibilityObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
+
     window.addEventListener('kh:auth-changed', syncRoleVisibility);
     window.addEventListener('storage', syncRoleVisibility);
+    window.addEventListener('popstate', syncRoleVisibility);
+    window.addEventListener('hashchange', syncRoleVisibility);
   }
 
   if (document.readyState === 'loading') {
