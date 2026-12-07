@@ -10,6 +10,9 @@ const User = require('../models/User');
 const Restaurant = require('../models/Restaurant');
 const MenuItem = require('../models/MenuItem');
 const orderEvents = require('../utils/orderEvents');
+const { validateCityPinServiceability } = require('../../public/js/city-pin-map');
+
+const inFlightOrderLocks = new Set();
 
 function parseAuthUser(req) {
   try {
@@ -37,6 +40,8 @@ function parseDeliveryMinutes(str) {
  * POST /api/orders
  */
 router.post('/', async (req, res) => {
+  let lockKey = '';
+  let acquiredLock = false;
   try {
     const tokenUser = parseAuthUser(req);
     if (!tokenUser || !mongoose.Types.ObjectId.isValid(tokenUser.id)) {
@@ -44,6 +49,33 @@ router.post('/', async (req, res) => {
     }
 
     const payload = { ...req.body, customerId: tokenUser.id };
+    const cleanIdempotencyKey = String(req.body.idempotencyKey || '').trim();
+    const candidateLockKey = `${tokenUser.id}:${cleanIdempotencyKey || String(payload.restaurantId || payload.restaurantSlug || 'order')}`;
+
+    if (inFlightOrderLocks.has(candidateLockKey)) {
+      return res.status(409).json({
+        success: false,
+        code: 'DUPLICATE_ORDER_IN_FLIGHT',
+        error: 'Your order is already being processed. Please wait.',
+      });
+    }
+    lockKey = candidateLockKey;
+    inFlightOrderLocks.add(lockKey);
+    acquiredLock = true;
+
+    if (cleanIdempotencyKey) {
+      const existingByKey = await Order.findOne({
+        customerId: tokenUser.id,
+        idempotencyKey: cleanIdempotencyKey,
+      })
+        .populate('restaurantId', 'name slug images city deliveryTimeMinutes address')
+        .populate('customerId', 'name email phone');
+      if (existingByKey) {
+        return res.status(200).json({ success: true, deduplicated: true, data: existingByKey });
+      }
+      payload.idempotencyKey = cleanIdempotencyKey;
+    }
+
     const customerDoc = await User.findById(tokenUser.id).select('name phone email').lean();
 
     // Resolve restaurant doc to guarantee valid ObjectId and delivery ETA
@@ -69,6 +101,24 @@ router.post('/', async (req, res) => {
     const resolvedCity = String(rest?.city || payload.city || payload.restaurantCity || 'Delhi NCR').trim();
     payload.city = resolvedCity;
     payload.restaurantCity = resolvedCity;
+
+    // Enforce Same-City PIN Code Serviceability on POST /api/orders
+    const submittedPin = String(
+      req.body.pinCode || req.body.pincode || req.body.deliveryLocation?.pincode || ''
+    ).replace(/\D/g, '').trim();
+    if (submittedPin) {
+      const pinCheck = validateCityPinServiceability(resolvedCity, submittedPin);
+      if (!pinCheck.valid) {
+        return res.status(400).json({
+          success: false,
+          code: 'PIN_CITY_MISMATCH',
+          error: pinCheck.message,
+        });
+      }
+      if (payload.deliveryLocation && !payload.deliveryLocation.pincode) {
+        payload.deliveryLocation.pincode = submittedPin;
+      }
+    }
     payload.deliveryAddress = payload.deliveryAddress || payload.deliveryLocation?.addressText || '';
     payload.totalAmount = Number(payload.totalAmount || payload.pricing?.grandTotal || 0);
     const rawPayMethod = String(payload.paymentMethod || payload.paymentDetails?.method || 'UPI').toUpperCase();
@@ -88,6 +138,31 @@ router.post('/', async (req, res) => {
           ? item.menuItemId
           : (fallbackItem?._id || new mongoose.Types.ObjectId()),
       }));
+    }
+
+    // Reject identical duplicate order payloads from the same customerId within 10 seconds
+    const tenSecondsAgo = new Date(Date.now() - 10000);
+    const computedTotal = Number(payload.totalAmount || payload.pricing?.grandTotal || 0);
+    const recentDup = await Order.findOne({
+      customerId: tokenUser.id,
+      restaurantId: payload.restaurantId,
+      totalAmount: computedTotal,
+      createdAt: { $gte: tenSecondsAgo },
+    }).lean();
+    if (recentDup) {
+      const sameItems =
+        Array.isArray(recentDup.items) &&
+        Array.isArray(payload.items) &&
+        recentDup.items.length === payload.items.length &&
+        recentDup.items.every((ri, idx) => ri.name === payload.items[idx]?.name && ri.quantity === payload.items[idx]?.quantity);
+      if (sameItems) {
+        return res.status(409).json({
+          success: false,
+          code: 'DUPLICATE_ORDER',
+          error: 'Duplicate order detected within 10 seconds. Your order has already been placed.',
+          data: recentDup,
+        });
+      }
     }
 
     const order = new Order(payload);
@@ -110,6 +185,8 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ success: false, errors: messages });
     }
     res.status(500).json({ success: false, error: err.message });
+  } finally {
+    if (acquiredLock && lockKey) inFlightOrderLocks.delete(lockKey);
   }
 });
 

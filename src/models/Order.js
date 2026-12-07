@@ -209,6 +209,13 @@ const OrderSchema = new Schema(
       default: '',
     },
 
+    idempotencyKey: {
+      type: String,
+      trim: true,
+      default: '',
+      index: true,
+    },
+
     deliveryAddress: {
       type: String,
       trim: true,

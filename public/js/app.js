@@ -926,6 +926,14 @@
     state.currentCity = city;
     state.pagination.page = 1;
     localStorage.setItem('kh_city', city);
+    const defaultPin = window.KhaanaPinMap?.getDefaultPinForCity(city) || '110001';
+    localStorage.setItem('kh_city_pin', defaultPin);
+
+    const cartPinEl = $('#cart-pincode');
+    if (cartPinEl) cartPinEl.value = defaultPin;
+    const payPinEl = $('#pay-pincode');
+    if (payPinEl) payPinEl.value = defaultPin;
+
     $('#current-city-label').textContent = city;
 
     // Update active states
@@ -935,7 +943,10 @@
 
     MapService.panMapToCity(city);
     loadAllRestaurants();
-    showToast(`📍 Showing restaurants in ${city}`);
+    if (typeof validateCartPinServiceability === 'function') {
+      validateCartPinServiceability();
+    }
+    showToast(`📍 Showing restaurants in ${city} (PIN ${defaultPin})`);
   }
 
 
@@ -1297,6 +1308,7 @@
     state.cart.restaurantId = restaurant._id;
     state.cart.restaurantName = restaurant.name;
     state.cart.restaurantSlug = restaurant.slug;
+    state.cart.restaurantCity = restaurant.city || state.currentCity || '';
 
     const existing = state.cart.items.find((ci) => ci._id === item._id);
     if (existing) {
@@ -1380,6 +1392,55 @@
     });
   }
 
+  function getCartRestaurantCity() {
+    if (state.cart.restaurantCity) return state.cart.restaurantCity;
+    if (state.currentRestaurant && String(state.currentRestaurant._id) === String(state.cart.restaurantId) && state.currentRestaurant.city) {
+      return state.currentRestaurant.city;
+    }
+    const match = (state.restaurants || []).find((r) => String(r._id) === String(state.cart.restaurantId));
+    if (match?.city) return match.city;
+    return state.currentCity || 'Delhi NCR';
+  }
+
+  function validateCartPinServiceability() {
+    const pinInput = $('#cart-pincode');
+    const warnEl = $('#cart-pin-warning');
+    const checkoutBtn = $('#checkout-btn');
+    const badgeEl = $('#cart-city-badge');
+    if (!pinInput || !checkoutBtn) return { valid: true };
+
+    const isEmpty = state.cart.items.length === 0;
+    const restCity = getCartRestaurantCity();
+    if (badgeEl) badgeEl.textContent = isEmpty ? '—' : `📍 ${restCity}`;
+    if (isEmpty) {
+      if (warnEl) warnEl.style.display = 'none';
+      checkoutBtn.disabled = false;
+      return { valid: true };
+    }
+
+    const pin = (pinInput.value || '').replace(/\D/g, '').slice(0, 6);
+    if (pinInput.value !== pin) pinInput.value = pin;
+    const result = window.KhaanaPinMap
+      ? window.KhaanaPinMap.validateCityPinServiceability(restCity, pin)
+      : { valid: /^\d{6}$/.test(pin), message: 'Please enter a valid 6-digit PIN code.' };
+
+    if (!result.valid) {
+      if (warnEl) {
+        warnEl.textContent = `⚠️ ${result.message}`;
+        warnEl.style.display = 'block';
+      }
+      checkoutBtn.disabled = true;
+      checkoutBtn.style.opacity = '0.55';
+      checkoutBtn.style.cursor = 'not-allowed';
+    } else {
+      if (warnEl) warnEl.style.display = 'none';
+      checkoutBtn.disabled = false;
+      checkoutBtn.style.opacity = '';
+      checkoutBtn.style.cursor = '';
+    }
+    return result;
+  }
+
   function renderCartDrawer() {
     const items = state.cart.items;
     const isEmpty = items.length === 0;
@@ -1387,6 +1448,12 @@
     $('#cart-restaurant-name').textContent = isEmpty ? '' : `From: ${state.cart.restaurantName}`;
     $('#cart-empty').classList.toggle('visible', isEmpty);
     $('#cart-footer').style.display = isEmpty ? 'none' : '';
+    if (!isEmpty) {
+      const cartPinEl = $('#cart-pincode');
+      if (cartPinEl && !cartPinEl.value) {
+        cartPinEl.value = localStorage.getItem('kh_city_pin') || window.KhaanaPinMap?.getDefaultPinForCity(state.currentCity) || '110001';
+      }
+    }
 
     const cartItemsEl = $('#cart-items');
     cartItemsEl.innerHTML = items.map((ci) => {
@@ -1434,6 +1501,10 @@
       `;
     }
 
+    if (!isEmpty) {
+      validateCartPinServiceability();
+    }
+
     if (state.currentPage === 'payment' && $('#payment-checkout-view')?.style.display !== 'none') {
       if (isEmpty) {
         toggleCart(false);
@@ -1467,6 +1538,17 @@
   $('#cart-close').addEventListener('click', () => toggleCart(false));
   $('#cart-overlay').addEventListener('click', () => toggleCart(false));
 
+  $('#cart-pincode')?.addEventListener('input', () => {
+    const res = validateCartPinServiceability();
+    const payPin = $('#pay-pincode');
+    if (payPin && $('#cart-pincode')) {
+      payPin.value = $('#cart-pincode').value;
+    }
+    if (res.valid && $('#cart-pincode')?.value?.length === 6) {
+      localStorage.setItem('kh_city_pin', $('#cart-pincode').value);
+    }
+  });
+
   // Checkout -> Open Dedicated Payment Page
   $('#checkout-btn').addEventListener('click', () => {
     if (!isUserSignedIn()) {
@@ -1477,6 +1559,16 @@
       return;
     }
     if (state.cart.items.length === 0) return;
+    const pinCheck = validateCartPinServiceability();
+    if (!pinCheck.valid) {
+      showToast(`⚠️ ${pinCheck.message}`, 'error');
+      $('#cart-pincode')?.focus();
+      return;
+    }
+    const payPin = $('#pay-pincode');
+    if (payPin && $('#cart-pincode')?.value) {
+      payPin.value = $('#cart-pincode').value;
+    }
     toggleCart(false);
     openPaymentPage();
   });
@@ -4465,6 +4557,9 @@
     updatePaymentSummaryUI();
   }
 
+  let isSubmittingOrder = false;
+  let checkoutIdempotencyKey = '';
+
   function openPaymentPage(options = {}) {
     if (!isUserSignedIn()) {
       state.pendingPostLogin = 'payment';
@@ -4477,6 +4572,9 @@
       showToast('Your cart is empty', 'error');
       return;
     }
+
+    isSubmittingOrder = false;
+    checkoutIdempotencyKey = `chk_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 
     $('#payment-checkout-view').style.display = '';
     $('#payment-success-view').style.display = 'none';
@@ -4506,9 +4604,10 @@
       addrInput.value = [defaultAddr.street, defaultAddr.landmark, defaultAddr.city, defaultAddr.state].filter(Boolean).join(', ');
     }
     if (pinInput && !pinInput.value) {
-      const savedPin = defaultAddr?.postalCode || defaultAddr?.pincode || '';
+      const savedPin = $('#cart-pincode')?.value || defaultAddr?.postalCode || defaultAddr?.pincode || localStorage.getItem('kh_city_pin') || window.KhaanaPinMap?.getDefaultPinForCity(state.currentCity) || '';
       if (savedPin) pinInput.value = String(savedPin).replace(/\D/g, '').slice(0, 6);
     }
+    validatePaymentPinServiceability();
     if (cardNameInput && !cardNameInput.value && state.user?.name) {
       cardNameInput.value = state.user.name;
     }
@@ -4593,6 +4692,7 @@
   }
 
   async function handlePlaceOrderAndPay() {
+    if (isSubmittingOrder) return;
     if (state.cart.items.length === 0) {
       showPaymentAlert('Your cart is empty. Add items before placing an order.');
       return;
@@ -4621,6 +4721,12 @@
     }
     if (!PIN_6_REGEX.test(pincode)) {
       showPaymentAlert('Please enter a valid 6-digit delivery PIN code.');
+      $('#pay-pincode')?.focus();
+      return;
+    }
+    const payPinCheck = validatePaymentPinServiceability();
+    if (!payPinCheck.valid) {
+      showPaymentAlert(payPinCheck.message);
       $('#pay-pincode')?.focus();
       return;
     }
@@ -4677,10 +4783,12 @@
     }
 
     showPaymentAlert('');
+    isSubmittingOrder = true;
     const payBtn = $('#pay-now-btn');
+    const prevBtnHtml = payBtn ? payBtn.innerHTML : '';
     if (payBtn) {
       payBtn.disabled = true;
-      payBtn.textContent = method === 'COD' ? 'Confirming Order…' : 'Processing Payment…';
+      payBtn.innerHTML = `<span style="display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.45);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;margin-right:8px;vertical-align:middle;"></span>${method === 'COD' ? 'Confirming Order…' : 'Processing Payment…'}`;
     }
 
     const pricing = calculateOrderPricing();
@@ -4699,6 +4807,7 @@
     }));
 
     const payload = {
+      idempotencyKey: checkoutIdempotencyKey || `chk_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
       customerId: state.user?._id || state.user?.id || undefined,
       customerName,
       customerPhone,
@@ -4706,6 +4815,7 @@
       restaurantSlug: state.cart.restaurantSlug,
       restaurantName: state.cart.restaurantName || 'Restaurant',
       deliveryAddress: `${addressText}, PIN: ${pincode}`,
+      pinCode: pincode,
       totalAmount: pricing.grandTotal,
       paymentMethod: isCod ? 'COD' : 'Prepaid',
       items: orderItems,
@@ -4743,7 +4853,16 @@
       });
       createdOrder = res.data;
       savedToServer = true;
-    } catch (_) {
+    } catch (err) {
+      if (err && err.message && !/failed to fetch|networkerror/i.test(err.message)) {
+        isSubmittingOrder = false;
+        if (payBtn) {
+          payBtn.disabled = false;
+          payBtn.innerHTML = prevBtnHtml || 'Confirm &amp; Pay';
+        }
+        showPaymentAlert(err.message);
+        return;
+      }
       // Offline / static preview fallback
       const nowIso = new Date().toISOString();
       createdOrder = {
@@ -4793,7 +4912,12 @@
       promoCode: state.promoCode,
     };
 
-    if (payBtn) payBtn.disabled = false;
+    isSubmittingOrder = false;
+    checkoutIdempotencyKey = '';
+    if (payBtn) {
+      payBtn.disabled = false;
+      payBtn.innerHTML = prevBtnHtml || 'Confirm &amp; Pay';
+    }
     renderOrderReceipt(receipt);
 
     state.lastOrder = receipt;
@@ -4814,6 +4938,30 @@
     showToast(isCod ? '🎉 Order confirmed! Pay on delivery.' : '✅ Payment successful! Order confirmed.', 'success');
   }
 
+  function validatePaymentPinServiceability() {
+    const pinInput = $('#pay-pincode');
+    const warnEl = $('#pay-pin-warning');
+    const payBtn = $('#pay-now-btn');
+    if (!pinInput) return { valid: true };
+    const pin = (pinInput.value || '').replace(/\D/g, '').slice(0, 6);
+    const restCity = getCartRestaurantCity();
+    const res = window.KhaanaPinMap
+      ? window.KhaanaPinMap.validateCityPinServiceability(restCity, pin)
+      : { valid: /^\d{6}$/.test(pin), message: 'Please enter a valid 6-digit delivery PIN code.' };
+
+    if (!res.valid && pin.length > 0) {
+      if (warnEl) {
+        warnEl.textContent = `⚠️ ${res.message}`;
+        warnEl.style.display = 'block';
+      }
+      if (payBtn) payBtn.disabled = true;
+    } else {
+      if (warnEl) warnEl.style.display = 'none';
+      if (payBtn) payBtn.disabled = false;
+    }
+    return res;
+  }
+
   function initPaymentPage() {
     // Back button
     $('#payment-back-btn')?.addEventListener('click', goBack);
@@ -4827,6 +4975,7 @@
     // Enforce 10-digit mobile number & 6-digit PIN code on checkout form
     bindDigitsOnlyPhone($('#pay-customer-phone'), null);
     bindDigitsOnlyPin($('#pay-pincode'), $('#pay-pincode-hint'));
+    $('#pay-pincode')?.addEventListener('input', validatePaymentPinServiceability);
 
     // Payment method selection cards
     $$('.pm-option').forEach((opt) => {
@@ -4950,8 +5099,9 @@
       });
     });
 
-    // Pay Now / Place Order button
-    $('#pay-now-btn')?.addEventListener('click', handlePlaceOrderAndPay);
+    // Pay Now / Place Order button (overwrite .onclick to prevent stacked listeners)
+    const payBtnEl = $('#pay-now-btn');
+    if (payBtnEl) payBtnEl.onclick = handlePlaceOrderAndPay;
 
     // Receipt buttons
     $('#receipt-track-btn')?.addEventListener('click', () => {
