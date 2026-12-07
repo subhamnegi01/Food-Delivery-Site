@@ -12,7 +12,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700;800;900&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=23" />
+  <link rel="stylesheet" href="css/style.css?v=24" />
 </head>
 
 <body>
@@ -2415,11 +2415,44 @@
     </div>
   </div>
 
+  <!-- ═══════════════════════ CANCEL ORDER MODAL ═══════════════════════ -->
+  <div class="auth-overlay" id="cancel-order-overlay"></div>
+  <div class="auth-modal" id="cancel-order-modal" role="dialog" aria-modal="true" style="max-width: 430px;">
+    <div class="auth-header">
+      <div class="auth-brand">
+        <span class="logo-icon">⚠️</span>
+        <span class="logo-text" style="font-size: 17px;">Cancel Order</span>
+      </div>
+      <button class="auth-close" id="cancel-order-close" aria-label="Close modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <p style="font-size: 13px; color: var(--text-secondary); margin: 0 0 12px;">
+      Are you sure you want to cancel <strong id="cancel-order-id-label">#KH-...</strong>?
+    </p>
+    <div id="cancel-refund-note" style="font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 8px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; margin-bottom: 14px;">
+      Refund will be initiated automatically.
+    </div>
+    <div style="font-size: 12.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">Select a reason:</div>
+    <div id="cancel-reasons-list" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;">
+      <label class="cancel-reason-pill"><input type="radio" name="cancel-reason" value="Ordered by mistake" checked /> <span>Ordered by mistake</span></label>
+      <label class="cancel-reason-pill"><input type="radio" name="cancel-reason" value="Changed my mind" /> <span>Changed my mind</span></label>
+      <label class="cancel-reason-pill"><input type="radio" name="cancel-reason" value="Delivery taking too long" /> <span>Delivery taking too long</span></label>
+      <label class="cancel-reason-pill"><input type="radio" name="cancel-reason" value="Wrong delivery address" /> <span>Wrong delivery address</span></label>
+    </div>
+    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+      <button type="button" class="order-secondary-btn" id="cancel-modal-keep-btn" style="padding: 9px 16px;">Keep Order</button>
+      <button type="button" id="cancel-modal-confirm-btn" style="border: none; background: #dc2626; color: #fff; font-weight: 700; font-size: 13px; padding: 9px 18px; border-radius: 10px; cursor: pointer;">Confirm Cancellation</button>
+    </div>
+  </div>
+
   <!-- ═══════════════════════ TOAST ═══════════════════════ -->
   <div class="toast-container" id="toast-container"></div>
 
   <script src="js/city-pin-map.js?v=1"></script>
-  <script src="js/app.js?v=33"></script>
+  <script src="js/app.js?v=34"></script>
   <script src="js/ui-enhance.js?v=1" defer></script>
   <script src="js/ai-assistant.js?v=3" defer></script>
 </body>

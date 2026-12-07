@@ -81,9 +81,11 @@ router.get('/stream', requireDelivery, (req, res) => {
 
   const onCreated = (order) => sendEvent('order:created', { orderId: order.orderId, _id: order._id, restaurantName: order.restaurantName, totalAmount: order.totalAmount });
   const onUpdated = (order) => sendEvent('order:updated', { orderId: order.orderId, _id: order._id, orderStatus: order.orderStatus, deliveryStatus: order.deliveryStatus });
+  const onCancelled = (info) => sendEvent('order:cancelled', info);
 
   orderEvents.on('order:created', onCreated);
   orderEvents.on('order:updated', onUpdated);
+  orderEvents.on('order:cancelled', onCancelled);
 
   const heartbeat = setInterval(() => {
     res.write(': ping\n\n');
@@ -93,6 +95,7 @@ router.get('/stream', requireDelivery, (req, res) => {
     clearInterval(heartbeat);
     orderEvents.off('order:created', onCreated);
     orderEvents.off('order:updated', onUpdated);
+    orderEvents.off('order:cancelled', onCancelled);
   });
 });
 

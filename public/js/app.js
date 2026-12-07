@@ -3809,6 +3809,13 @@
           deliveryEventSource.addEventListener('order:updated', () => {
             loadDeliveryOrders({ silent: true });
           });
+          deliveryEventSource.addEventListener('order:cancelled', (ev) => {
+            try {
+              const info = JSON.parse(ev.data || '{}');
+              showToast(`⚠️ Order #${info.orderId || ''} was cancelled by the customer`, 'error');
+            } catch (_) {}
+            loadDeliveryOrders({ silent: true });
+          });
           deliveryEventSource.onerror = () => {
             try { deliveryEventSource?.close(); } catch (_) {}
             deliveryEventSource = null;
@@ -5398,6 +5405,15 @@
           ` : ''}
 
           ${renderOrderStepper(status, order.statusTimestamps)}
+          ${status === 'cancelled' ? `
+            <div class="order-delivery-note-alert is-issue" style="margin-top: 8px;">
+              <span>❌</span>
+              <span>
+                <strong>Cancelled${order.cancelledBy ? ` (${escapeHtml(order.cancelledBy)})` : ''}:</strong> ${escapeHtml(order.cancellationReason || 'Cancelled by customer')}
+                ${order.refundStatus && order.refundStatus !== 'None' ? `<span class="order-refund-pill">${escapeHtml(order.refundStatus)}</span>` : ''}
+              </span>
+            </div>
+          ` : ''}
           ${(active || order.assignedRiderName) ? `
             <div class="order-rider-pin-card">
               <div class="order-rider-left">
@@ -5465,6 +5481,11 @@
                   🍽️ Visit Restaurant
                 </button>
               ` : ''}
+              ${['placed', 'confirmed', 'preparing', 'ready_for_pickup', 'accepted'].includes(status) ? `
+                <button type="button" class="order-cancel-btn" data-cancel-id="${order._id}" data-cancel-num="${orderId}" data-cancel-pay="${payMethod}">
+                  ✕ Cancel Order
+                </button>
+              ` : ''}
             </div>
             <button type="button" class="reorder-btn" data-reorder-id="${orderId}">
               🔄 1-Click Reorder
@@ -5494,6 +5515,12 @@
 
     listEl.querySelectorAll('.reorder-btn').forEach((btn) => {
       btn.addEventListener('click', () => handleReorder(btn.dataset.reorderId));
+    });
+
+    listEl.querySelectorAll('[data-cancel-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openCancelOrderModal(btn.dataset.cancelId, btn.dataset.cancelNum, btn.dataset.cancelPay);
+      });
     });
 
     if (state.highlightedOrderId) {
@@ -5721,9 +5748,56 @@
     startOrdersLiveTimers();
   }
 
+  let pendingCancelOrder = { id: '', orderNum: '', payMethod: 'UPI' };
+
+  function openCancelOrderModal(id, orderNum, payMethod = 'UPI') {
+    pendingCancelOrder = { id, orderNum, payMethod };
+    if ($('#cancel-order-id-label')) $('#cancel-order-id-label').textContent = `#${orderNum}`;
+    const noteEl = $('#cancel-refund-note');
+    if (noteEl) {
+      noteEl.textContent = String(payMethod).toUpperCase() === 'COD'
+        ? '💵 Cash on Delivery order — No Charge will be applied.'
+        : `💳 Prepaid (${payMethod}) order — Refund will be initiated automatically.`;
+    }
+    const firstRadio = document.querySelector('#cancel-reasons-list input[type="radio"]');
+    if (firstRadio) firstRadio.checked = true;
+    $('#cancel-order-overlay')?.classList.add('open');
+    $('#cancel-order-modal')?.classList.add('open');
+  }
+
+  function closeCancelOrderModal() {
+    $('#cancel-order-overlay')?.classList.remove('open');
+    $('#cancel-order-modal')?.classList.remove('open');
+    pendingCancelOrder = { id: '', orderNum: '', payMethod: 'UPI' };
+  }
+
   function initMyOrdersPage() {
     $('#my-orders-btn')?.addEventListener('click', () => openMyOrdersPage());
     $('#nav-orders-btn')?.addEventListener('click', () => openMyOrdersPage());
+
+    $('#cancel-order-close')?.addEventListener('click', closeCancelOrderModal);
+    $('#cancel-order-overlay')?.addEventListener('click', closeCancelOrderModal);
+    $('#cancel-modal-keep-btn')?.addEventListener('click', closeCancelOrderModal);
+    $('#cancel-modal-confirm-btn')?.addEventListener('click', async () => {
+      if (!pendingCancelOrder.id) return;
+      const reason = document.querySelector('#cancel-reasons-list input[name="cancel-reason"]:checked')?.value || 'Ordered by mistake';
+      const btn = $('#cancel-modal-confirm-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Cancelling…'; }
+      try {
+        const res = await apiFetch(`/orders/${pendingCancelOrder.id}/cancel`, {
+          method: 'PATCH',
+          body: JSON.stringify({ reason }),
+        });
+        closeCancelOrderModal();
+        showToast(`✅ ${res.message || 'Order cancelled!'}`);
+        await fetchCustomerOrders({ showLoader: false });
+        refreshActiveOrdersBadge();
+      } catch (err) {
+        showToast(`❌ ${err.message || 'Could not cancel order'}`, 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Confirm Cancellation'; }
+      }
+    });
 
     $('#orders-browse-btn')?.addEventListener('click', () => showPage('home'));
     $('#orders-signin-cta')?.addEventListener('click', () => openAuthModal('login'));

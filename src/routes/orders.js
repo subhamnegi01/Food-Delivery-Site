@@ -249,6 +249,89 @@ router.get('/:orderId', async (req, res) => {
 });
 
 /**
+ * PATCH /api/orders/:id/cancel
+ * Customer cancels an eligible active order before pickup
+ */
+const CANCELLABLE_ORDER_STATUSES = ['placed', 'confirmed', 'preparing', 'ready_for_pickup', 'accepted'];
+
+router.patch('/:id/cancel', async (req, res) => {
+  try {
+    const tokenUser = parseAuthUser(req);
+    if (!tokenUser || !mongoose.Types.ObjectId.isValid(tokenUser.id)) {
+      return res.status(401).json({ success: false, error: 'Please sign in to cancel an order' });
+    }
+
+    const idParam = req.params.id;
+    const query = mongoose.Types.ObjectId.isValid(idParam)
+      ? { $or: [{ orderId: idParam }, { _id: idParam }] }
+      : { orderId: idParam };
+
+    const order = await Order.findOne(query);
+    if (!order) {
+      return res.status(404).json({ success: false, error: 'Order not found' });
+    }
+
+    if (String(order.customerId) !== String(tokenUser.id)) {
+      return res.status(403).json({ success: false, error: 'You can only cancel your own orders' });
+    }
+
+    if (order.orderStatus === 'cancelled') {
+      return res.status(400).json({ success: false, error: 'This order is already cancelled' });
+    }
+
+    if (!CANCELLABLE_ORDER_STATUSES.includes(order.orderStatus)) {
+      return res.status(400).json({
+        success: false,
+        code: 'CANNOT_CANCEL_AFTER_PICKUP',
+        error: 'Order cannot be cancelled after it has been picked up or out for delivery.',
+      });
+    }
+
+    const cleanReason = String(req.body?.reason || req.body?.cancellationReason || 'Cancelled by customer').trim().slice(0, 300);
+    const isCod = order.paymentMethod === 'COD' || order.paymentDetails?.method === 'COD';
+    const refundStatus = isCod ? 'No Charge' : 'Refund Initiated';
+    const hadRider = Boolean(order.deliveryPartnerId || order.assignedRiderName);
+
+    order.orderStatus = 'cancelled';
+    order.deliveryStatus = 'Cancelled';
+    order.cancellationReason = cleanReason;
+    order.cancelledBy = 'customer';
+    order.refundStatus = refundStatus;
+    if (!isCod && order.paymentDetails) {
+      order.paymentDetails.status = 'refunded';
+      order.markModified('paymentDetails');
+    }
+    if (!order.statusTimestamps) order.statusTimestamps = {};
+    order.statusTimestamps.cancelledAt = new Date();
+    order.markModified('statusTimestamps');
+
+    await order.save();
+    await order.populate('restaurantId', 'name slug images city deliveryTimeMinutes address');
+
+    const orderObj = order.toObject ? order.toObject() : order;
+    orderEvents.emit('order:cancelled', {
+      _id: orderObj._id,
+      orderId: orderObj.orderId,
+      restaurantName: orderObj.restaurantName,
+      deliveryPartnerId: orderObj.deliveryPartnerId,
+      hadRider,
+      reason: cleanReason,
+    });
+    orderEvents.emit('order:updated', orderObj);
+
+    res.json({
+      success: true,
+      message: isCod
+        ? `Order #${order.orderId} cancelled (No Charge — COD)`
+        : `Order #${order.orderId} cancelled (${refundStatus})`,
+      data: order,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
  * PATCH /api/orders/:orderId/status
  */
 router.patch('/:orderId/status', async (req, res) => {

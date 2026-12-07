@@ -295,6 +295,18 @@ const OrderSchema = new Schema(
       default: '',
     },
 
+    cancelledBy: {
+      type: String,
+      enum: ['', 'customer', 'admin', 'restaurant'],
+      default: '',
+    },
+
+    refundStatus: {
+      type: String,
+      enum: ['None', 'No Charge', 'Refund Initiated', 'Refunded'],
+      default: 'None',
+    },
+
     deliveryNote: {
       type: String,
       trim: true,
