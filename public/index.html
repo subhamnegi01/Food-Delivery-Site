@@ -972,6 +972,7 @@
               <h1 class="dp-dash-greeting" id="dp-dash-greeting">Welcome, Rohan Sharma</h1>
               <div class="dp-dash-meta">
                 <span class="dp-partner-id-pill" id="dp-partner-id-badge">ID: KH-9843</span>
+                <span class="dp-partner-id-pill" id="dp-dash-city-badge" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">📍 Delhi NCR</span>
                 <span>•</span>
                 <span>Active Shift: <strong id="dp-active-shift">4h 20m</strong></span>
               </div>
@@ -1135,9 +1136,16 @@
                   </div>
                   <div class="dp-rider-vehicle">Active Vehicle: <strong id="dp-prof-vehicle">Honda Activa EV
                       (DL-01-EV-4821)</strong></div>
-                  <div class="dp-rider-zone">Zone: <strong id="dp-prof-zone">Delhi NCR (Connaught Place &amp;
+                  <div class="dp-rider-zone">Assigned City: <strong id="dp-prof-city" style="color: #047857;">Delhi NCR</strong> • Zone: <strong id="dp-prof-zone">Delhi NCR (Connaught Place &amp;
                       Central)</strong></div>
                 </div>
+              </div>
+              <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle); display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                <select class="form-input" id="dp-transfer-city-select" style="flex: 1; min-width: 160px; padding: 7px 10px; font-size: 12.5px;">
+                  <option value="">Request City Transfer…</option>
+                </select>
+                <button type="button" class="profile-action-btn" id="dp-transfer-city-btn">🔄 Request Transfer</button>
+                <div id="dp-transfer-status" style="width: 100%; font-size: 11.5px; color: #b45309; font-weight: 600; display: none;"></div>
               </div>
             </div>
 
@@ -1633,8 +1641,14 @@
           <input type="text" class="form-input" id="signup-vehicle-number" placeholder="DL-01-EV-4821" />
         </div>
         <div class="form-group" style="grid-column: span 2; margin-bottom: 6px;">
-          <label class="form-label" for="signup-zone">Preferred Delivery Zone / City</label>
-          <input type="text" class="form-input" id="signup-zone" placeholder="Delhi NCR (Connaught Place & Central)" />
+          <label class="form-label" for="signup-assigned-city">Assigned Delivery City *</label>
+          <select class="form-input" id="signup-assigned-city" style="padding: 10px 14px; cursor: pointer;">
+            <option value="">Select your city (60+ supported cities)</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column: span 2; margin-bottom: 6px;">
+          <label class="form-label" for="signup-zone">Local Area / Hub (optional)</label>
+          <input type="text" class="form-input" id="signup-zone" placeholder="e.g. Connaught Place & Central" />
         </div>
       </div>
       <div class="form-group">
@@ -2394,7 +2408,7 @@
   <!-- ═══════════════════════ TOAST ═══════════════════════ -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="js/app.js?v=30"></script>
+  <script src="js/app.js?v=31"></script>
   <script src="js/ui-enhance.js?v=1" defer></script>
   <script src="js/ai-assistant.js?v=3" defer></script>
 </body>

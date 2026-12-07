@@ -943,11 +943,38 @@
   //  STATES SECTION - removed from UI; keep data for city dropdown only
   // ═══════════════════════════════════════════════════════════════════════════
 
+  function populateSupportedCitySelects() {
+    const names = new Set();
+    (state.allCities || []).forEach((c) => c?.name && names.add(c.name));
+    (state.allStates || []).forEach((st) => {
+      (st.cities || []).forEach((c) => c?.name && names.add(c.name));
+    });
+    const sorted = Array.from(names).sort((a, b) => a.localeCompare(b));
+    if (sorted.length === 0) return;
+
+    const signupSel = $('#signup-assigned-city');
+    if (signupSel) {
+      const prev = signupSel.value;
+      signupSel.innerHTML = '<option value="">Select your city (60+ supported cities)</option>' +
+        sorted.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (prev && sorted.includes(prev)) signupSel.value = prev;
+    }
+
+    const transferSel = $('#dp-transfer-city-select');
+    if (transferSel) {
+      const prev = transferSel.value;
+      transferSel.innerHTML = '<option value="">Request City Transfer…</option>' +
+        sorted.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (prev && sorted.includes(prev)) transferSel.value = prev;
+    }
+  }
+
   async function loadStates() {
     try {
       const res = await apiFetch('/states');
       if (res && res.data) {
         state.allStates = res.data;
+        populateSupportedCitySelects();
         if (state.allCities && state.allCities.length > 0) {
           renderCityDropdown(state.allCities);
         }
@@ -2210,8 +2237,13 @@
       const r = e.target.value;
       const notice = $('#signup-role-notice');
       const delivFields = $('#signup-delivery-fields');
+      const citySel = $('#signup-assigned-city');
       if (notice) notice.style.display = (r === 'delivery' || r === 'admin') ? 'block' : 'none';
       if (delivFields) delivFields.style.display = r === 'delivery' ? 'grid' : 'none';
+      if (citySel) {
+        citySel.required = (r === 'delivery');
+        populateSupportedCitySelects();
+      }
     });
 
     // Role switcher in Sign In form
@@ -2383,8 +2415,15 @@
     const role = $('#signup-role')?.value || 'customer';
     const vehicleType = ($('#signup-vehicle-type')?.value || '').trim();
     const vehicleNumber = ($('#signup-vehicle-number')?.value || '').trim();
+    const assignedCity = ($('#signup-assigned-city')?.value || '').trim();
     const assignedZone = ($('#signup-zone')?.value || '').trim();
     const btn = $('#signup-submit-btn');
+
+    if (role === 'delivery' && !assignedCity) {
+      setAuthAlert('Please select your Assigned Delivery City.');
+      $('#signup-assigned-city')?.focus();
+      return;
+    }
 
     if (!GMAIL_REGEX.test(email)) {
       setAuthAlert('Email address must end with @gmail.com (e.g. rahul@gmail.com).');
@@ -2411,7 +2450,7 @@
           phone,
           password,
           role,
-          ...(role === 'delivery' ? { vehicleType, vehicleNumber, assignedZone } : {}),
+          ...(role === 'delivery' ? { vehicleType, vehicleNumber, assignedCity, assignedZone } : {}),
         }),
       });
 
@@ -3511,29 +3550,31 @@
     try {
       const res = await apiFetch('/admin/approvals');
       const applicants = Array.isArray(res?.data) ? res.data : [];
+      const transfers = Array.isArray(res?.cityTransfers) ? res.cityTransfers : [];
+      const totalPending = applicants.length + transfers.length;
 
       if (badge) {
-        badge.textContent = applicants.length;
-        badge.style.display = applicants.length > 0 ? 'inline-block' : 'none';
+        badge.textContent = totalPending;
+        badge.style.display = totalPending > 0 ? 'inline-block' : 'none';
       }
       if (countLbl) {
-        countLbl.textContent = `${applicants.length} pending`;
+        countLbl.textContent = `${totalPending} pending`;
       }
       if (!list) return;
 
-      if (applicants.length === 0) {
+      if (totalPending === 0) {
         list.innerHTML = '<div style="padding: 28px; text-align: center; color: var(--text-muted); background: #f8f9fc; border-radius: 12px; border: 1px solid var(--border-subtle);">✅ No pending Delivery Partner or Platform Admin requests right now.</div>';
         return;
       }
 
-      list.innerHTML = applicants.map((u) => {
+      const applicantsHtml = applicants.map((u) => {
         const isDeliv = u.role === 'delivery' || u.role === 'delivery_partner';
         const roleBadge = isDeliv
           ? '<span style="font-size: 11px; font-weight: 700; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 999px;">🚚 Delivery Partner</span>'
           : '<span style="font-size: 11px; font-weight: 700; background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; padding: 2px 8px; border-radius: 999px;">🛡️ Platform Admin</span>';
         const dp = u.deliveryProfile || {};
         const vehicleLine = isDeliv
-          ? `<div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 4px;">🛵 ${escapeHtml(dp.vehicleType || 'Electric Scooter')} (${escapeHtml(dp.vehicleNumber || '—')}) • 📍 ${escapeHtml(dp.assignedZone || 'Central Zone')} • ID: <strong>${escapeHtml(dp.partnerId || '—')}</strong></div>`
+          ? `<div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 4px;">🏙️ City: <strong style="color:#047857;">${escapeHtml(dp.assignedCity || 'Delhi NCR')}</strong> • 🛵 ${escapeHtml(dp.vehicleType || 'Electric Scooter')} (${escapeHtml(dp.vehicleNumber || '—')}) • 📍 ${escapeHtml(dp.assignedZone || 'Central Zone')} • ID: <strong>${escapeHtml(dp.partnerId || '—')}</strong></div>`
           : '';
         const appliedAt = u.createdAt ? new Date(u.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Just now';
 
@@ -3556,6 +3597,47 @@
           </div>
         `;
       }).join('');
+
+      const transfersHtml = transfers.map((u) => {
+        const dp = u.deliveryProfile || {};
+        const reqCity = dp.requestedCityTransfer?.city || '';
+        return `
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px; background: #f0f9ff; border: 1px solid #bae6fd; border-left: 4px solid #0284c7; border-radius: 12px;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <strong style="font-size: 14px; color: var(--text-primary);">${escapeHtml(u.name)}</strong>
+                <span style="font-size: 11px; font-weight: 700; background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 999px;">🏙️ City Transfer Request</span>
+              </div>
+              <div style="font-size: 12px; color: var(--text-secondary); margin-top: 3px;">
+                From <strong>${escapeHtml(dp.assignedCity || 'Delhi NCR')}</strong> → Requested: <strong style="color: #0369a1;">${escapeHtml(reqCity)}</strong>
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button type="button" class="admin-approve-btn" data-transfer-id="${u._id}" data-transfer-action="approve" style="border: none; background: #0284c7; color: #fff; font-weight: 700; font-size: 12px; padding: 7px 14px; border-radius: 8px; cursor: pointer;">✅ Approve Transfer</button>
+              <button type="button" class="admin-reject-btn" data-transfer-id="${u._id}" data-transfer-action="reject" style="border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-weight: 700; font-size: 12px; padding: 7px 12px; border-radius: 8px; cursor: pointer;">❌ Reject</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.innerHTML = applicantsHtml + transfersHtml;
+
+      list.querySelectorAll('[data-transfer-action]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          try {
+            const res = await apiFetch(`/admin/users/${btn.dataset.transferId}/city-transfer`, {
+              method: 'PATCH',
+              body: JSON.stringify({ action: btn.dataset.transferAction }),
+            });
+            showToast(`🏙️ ${res.message}`);
+            await loadAdminApprovals();
+          } catch (err) {
+            showToast(`❌ ${err.message}`, 'error');
+            btn.disabled = false;
+          }
+        });
+      });
 
       list.querySelectorAll('[data-action]').forEach((btn) => {
         btn.addEventListener('click', async () => {
@@ -3669,6 +3751,30 @@
     window.addEventListener('kh:refresh-delivery-workspace', () => { loadDeliveryOrders(); startDeliveryLiveSync(); });
     window.addEventListener('kh:open-delivery-portal', () => openPartnerPage('partner-dashboard'));
     $('#dp-refresh-orders')?.addEventListener('click', () => loadDeliveryOrders());
+    $('#dp-transfer-city-btn')?.addEventListener('click', async () => {
+      const targetCity = ($('#dp-transfer-city-select')?.value || '').trim();
+      if (!targetCity) {
+        showToast('🏙️ Select a city to request transfer', 'error');
+        return;
+      }
+      try {
+        const res = await apiFetch('/delivery/city-transfer', {
+          method: 'POST',
+          body: JSON.stringify({ city: targetCity }),
+        });
+        if (res?.deliveryProfile) {
+          cachedProfile = res.deliveryProfile;
+          if (state.user) {
+            state.user.deliveryProfile = res.deliveryProfile;
+            localStorage.setItem('kh_user', JSON.stringify(state.user));
+          }
+          renderDeliveryProfileAndWallet();
+        }
+        showToast(`🏙️ ${res.message}`);
+      } catch (err) {
+        showToast(`❌ ${err.message || 'Could not request city transfer'}`, 'error');
+      }
+    });
 
     // ── Duty Toggle, COD Deposit & Bank Withdraw ─────────────────────────────
     async function handleDutyToggle() {
@@ -3767,13 +3873,15 @@
       const partnerId = dp.partnerId || `KH-${String(u.id || u._id || '9843').slice(-4).toUpperCase()}`;
       const vehicleType = dp.vehicleType || 'Honda Activa EV';
       const vehicleNum = dp.vehicleNumber || 'DL-01-EV-4821';
-      const zone = dp.assignedZone || 'Delhi NCR (Connaught Place & Central)';
+      const assignedCity = dp.assignedCity || 'Delhi NCR';
+      const zone = dp.assignedZone || `${assignedCity} Central`;
       const rating = dp.rating || 4.9;
       const phoneStr = u.phone ? `+91 ${u.phone}` : '—';
 
       // Page 2 Header & Stats
       if ($('#dp-dash-greeting')) $('#dp-dash-greeting').textContent = `Welcome, ${u.name || 'Partner'}`;
       if ($('#dp-partner-id-badge')) $('#dp-partner-id-badge').textContent = `ID: ${partnerId}`;
+      if ($('#dp-dash-city-badge')) $('#dp-dash-city-badge').textContent = `📍 ${assignedCity}`;
       const navDuty = $('#nav-duty-btn');
       const navDutyLbl = $('#nav-duty-label');
       if (navDuty) {
@@ -3805,7 +3913,19 @@
       if ($('#dp-prof-id')) $('#dp-prof-id').textContent = `ID: ${partnerId}`;
       if ($('#dp-prof-rating')) $('#dp-prof-rating').textContent = `${Number(rating).toFixed(1)} ★`;
       if ($('#dp-prof-vehicle')) $('#dp-prof-vehicle').textContent = `${vehicleType} (${vehicleNum})`;
+      if ($('#dp-prof-city')) $('#dp-prof-city').textContent = assignedCity;
       if ($('#dp-prof-zone')) $('#dp-prof-zone').textContent = zone;
+      const transferStatusEl = $('#dp-transfer-status');
+      if (transferStatusEl) {
+        const reqTr = dp.requestedCityTransfer;
+        if (reqTr?.status === 'pending' && reqTr?.city) {
+          transferStatusEl.textContent = `⏳ Transfer request to ${reqTr.city} is pending Admin approval`;
+          transferStatusEl.style.display = 'block';
+        } else {
+          transferStatusEl.style.display = 'none';
+        }
+      }
+      populateSupportedCitySelects();
       if ($('#dp-info-name')) $('#dp-info-name').textContent = u.name || '—';
       if ($('#dp-info-phone')) $('#dp-info-phone').textContent = phoneStr;
       if ($('#dp-info-email')) $('#dp-info-email').textContent = u.email || '—';
