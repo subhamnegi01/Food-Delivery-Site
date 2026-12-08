@@ -63,7 +63,9 @@ async function start() {
     app.use('/api/menu-items', require('./routes/menuItems'));
     app.use('/api/orders', require('./routes/orders'));
     app.use('/api/admin', require('./routes/admin'));
-    app.use('/api/delivery', require('./routes/delivery'));
+    const deliveryRoutes = require('./routes/delivery');
+    app.use('/api/delivery', deliveryRoutes);
+    app.use('/api/partner', deliveryRoutes);
     app.use('/api/assistant', require('./routes/assistant'));
     const citiesRoute = require('./routes/cities');
     app.use('/api/cities', citiesRoute);

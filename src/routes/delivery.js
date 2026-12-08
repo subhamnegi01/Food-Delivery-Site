@@ -115,6 +115,7 @@ router.get('/orders', requireDelivery, async (req, res) => {
     const dp = req.deliveryUser.deliveryProfile || {};
     const partnerCity = dp.assignedCity || 'Delhi NCR';
     const isAdmin = String(req.deliveryUser.role || '').toLowerCase() === 'admin';
+    const isOnline = isAdmin ? true : Boolean(dp.isOnline === true);
 
     const rawOrders = await Order.find({
       orderStatus: { $ne: 'cancelled' },
@@ -130,7 +131,13 @@ router.get('/orders', requireDelivery, async (req, res) => {
       ? rawOrders
       : rawOrders.filter((o) => {
           const orderCity = o.city || o.restaurantCity || o.restaurantId?.city || '';
-          return normalizeCity(orderCity) === normalizeCity(partnerCity);
+          if (normalizeCity(orderCity) !== normalizeCity(partnerCity)) return false;
+          if (!isOnline) {
+            // While OFFLINE, hide all incoming unassigned order requests; only show orders already assigned to this rider
+            const assignedId = String(o.deliveryPartnerId?._id || o.deliveryPartnerId || '');
+            return assignedId && assignedId === String(req.deliveryUser._id);
+          }
+          return true;
         });
 
     const backfillOps = [];
@@ -183,7 +190,8 @@ router.get('/orders', requireDelivery, async (req, res) => {
 
     const deliveryProfile = {
       partnerId: dp.partnerId || `KH-${String(req.deliveryUser._id).slice(-4).toUpperCase()}`,
-      isOnDuty: dp.isOnDuty !== undefined ? Boolean(dp.isOnDuty) : true,
+      isOnline,
+      isOnDuty: isOnline,
       vehicleType: dp.vehicleType || 'Honda Activa EV',
       vehicleNumber: dp.vehicleNumber || 'DL-01-EV-4821',
       assignedCity: partnerCity,
@@ -286,10 +294,12 @@ router.post('/withdraw', requireDelivery, async (req, res) => {
 });
 
 /**
- * PATCH /api/delivery/duty
+ * PATCH /api/partner/duty-status & PATCH /api/delivery/duty
  * Toggle or set Online / Offline duty status for the signed-in Delivery Partner
  */
-router.patch('/duty', requireDelivery, async (req, res) => {
+const ACTIVE_IN_PROGRESS_STATUSES = ['accepted', 'picked_up', 'shipped', 'out_for_delivery', 'delivery_issue'];
+
+async function handleDutyStatusUpdate(req, res) {
   try {
     const user = await User.findById(req.deliveryUser._id);
     if (!user) return res.status(404).json({ success: false, error: 'User not found' });
@@ -299,24 +309,46 @@ router.patch('/duty', requireDelivery, async (req, res) => {
       user.deliveryProfile.partnerId = `KH-DP-${String(user._id).slice(-4).toUpperCase()}`;
     }
 
-    const nextDuty =
-      typeof req.body?.isOnDuty === 'boolean'
-        ? req.body.isOnDuty
-        : !(user.deliveryProfile.isOnDuty !== false);
+    const currentOnline = Boolean(user.deliveryProfile.isOnline === true);
+    const requestedVal =
+      typeof req.body?.isOnline === 'boolean'
+        ? req.body.isOnline
+        : typeof req.body?.isOnDuty === 'boolean'
+          ? req.body.isOnDuty
+          : !currentOnline;
 
-    user.deliveryProfile.isOnDuty = nextDuty;
+    if (requestedVal === false) {
+      const hasActiveOrder = await Order.exists({
+        deliveryPartnerId: user._id,
+        orderStatus: { $in: ACTIVE_IN_PROGRESS_STATUSES },
+      });
+      if (hasActiveOrder) {
+        return res.status(400).json({
+          success: false,
+          code: 'ACTIVE_DELIVERY_IN_PROGRESS',
+          error: 'Complete your active delivery before going offline',
+        });
+      }
+    }
+
+    user.deliveryProfile.isOnline = requestedVal;
+    user.deliveryProfile.isOnDuty = requestedVal;
     user.markModified('deliveryProfile');
     await user.save();
 
     res.json({
       success: true,
-      message: nextDuty ? 'You are now ONLINE and ready for deliveries' : 'You are now OFFLINE',
+      isOnline: requestedVal,
+      message: requestedVal ? 'You are now ONLINE and ready for deliveries' : 'You are now OFFLINE',
       deliveryProfile: user.deliveryProfile,
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
-});
+}
+
+router.patch('/duty-status', requireDelivery, handleDutyStatusUpdate);
+router.patch('/duty', requireDelivery, handleDutyStatusUpdate);
 
 /**
  * PATCH /api/delivery/orders/:id/status
@@ -351,6 +383,14 @@ router.patch('/orders/:id/status', requireDelivery, async (req, res) => {
     }
 
     const isAdmin = String(req.deliveryUser.role || '').toLowerCase() === 'admin';
+    const isPartnerOnline = Boolean(req.deliveryUser.deliveryProfile?.isOnline === true);
+    if (!isAdmin && !isPartnerOnline) {
+      return res.status(403).json({
+        success: false,
+        code: 'PARTNER_OFFLINE',
+        error: 'You are currently OFFLINE. Go ONLINE to accept or deliver orders.',
+      });
+    }
     const partnerCity = req.deliveryUser.deliveryProfile?.assignedCity || 'Delhi NCR';
     const orderCity = order.city || order.restaurantCity || order.restaurantId?.city || '';
     if (!isAdmin && orderCity && normalizeCity(orderCity) !== normalizeCity(partnerCity)) {

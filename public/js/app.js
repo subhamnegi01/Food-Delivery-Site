@@ -3875,10 +3875,28 @@
       }
     });
 
+    function isPartnerCurrentlyOnline() {
+      const dp = cachedProfile || state.user?.deliveryProfile || {};
+      return Boolean(dp.isOnline === true);
+    }
+
     // ── Duty Toggle, COD Deposit & Bank Withdraw ─────────────────────────────
     async function handleDutyToggle() {
+      const currentlyOnline = isPartnerCurrentlyOnline();
+      const nextOnline = !currentlyOnline;
+      if (!nextOnline) {
+        const activeStatuses = ['accepted', 'picked_up', 'shipped', 'out_for_delivery', 'delivery_issue'];
+        const hasActiveInProgress = cachedOrders.some((o) => activeStatuses.includes(o.orderStatus));
+        if (hasActiveInProgress) {
+          showToast('⚠️ Complete your active delivery before going offline', 'error');
+          return;
+        }
+      }
       try {
-        const res = await apiFetch('/delivery/duty', { method: 'PATCH', body: JSON.stringify({}) });
+        const res = await apiFetch('/partner/duty-status', {
+          method: 'PATCH',
+          body: JSON.stringify({ isOnline: nextOnline }),
+        });
         if (res?.deliveryProfile) {
           cachedProfile = res.deliveryProfile;
           if (state.user) {
@@ -3886,7 +3904,8 @@
             localStorage.setItem('kh_user', JSON.stringify(state.user));
           }
           renderDeliveryProfileAndWallet();
-          showToast(res.deliveryProfile.isOnDuty ? '🟢 You are now ONLINE' : '⚫ You are now OFFLINE');
+          showToast(res.deliveryProfile.isOnline ? '🟢 You are now ONLINE' : '⚫ You are now OFFLINE');
+          await loadDeliveryOrders();
         }
       } catch (err) {
         showToast(`❌ ${err.message || 'Could not update duty status'}`, 'error');
@@ -3968,7 +3987,7 @@
     function renderDeliveryProfileAndWallet() {
       const u = state.user || {};
       const dp = cachedProfile || u.deliveryProfile || {};
-      const isOnline = dp.isOnDuty !== false;
+      const isOnline = Boolean(dp.isOnline === true);
       const partnerId = dp.partnerId || `KH-${String(u.id || u._id || '9843').slice(-4).toUpperCase()}`;
       const vehicleType = dp.vehicleType || 'Honda Activa EV';
       const vehicleNum = dp.vehicleNumber || 'DL-01-EV-4821';
@@ -4039,7 +4058,10 @@
     }
 
     function renderActiveDeliveryCard() {
-      const activeOrder = cachedOrders.find((o) => !['delivered', 'cancelled'].includes(o.orderStatus)) || cachedOrders[0] || null;
+      const isOnline = isPartnerCurrentlyOnline();
+      const rawActiveOrder = cachedOrders.find((o) => !['delivered', 'cancelled'].includes(o.orderStatus)) || cachedOrders[0] || null;
+      const isUnassigned = rawActiveOrder && ['placed', 'confirmed', 'preparing', 'ready_for_pickup'].includes(rawActiveOrder.orderStatus);
+      const activeOrder = (!isOnline && isUnassigned) ? null : rawActiveOrder;
       const idEl = $('#dp-active-order-id');
       const badgeEl = $('#dp-active-status-badge');
       const pickupName = $('#dp-map-pickup-name');
@@ -4109,16 +4131,16 @@
               <div style="font-size: 11.5px; color: #c2410c;">Ask the customer for their 4-digit PIN before marking delivered</div>
             </div>
             <input type="text" class="dp-pin-input" id="dp-active-pin-input" data-order-id="${escapeHtml(activeOrderKey)}" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="••••" value="${escapeHtml(savedPinVal)}" />
-            ${showPinBar ? '' : `<button type="button" class="del-stage-btn active" id="dp-active-pin-confirm" data-order-id="${escapeHtml(activeOrderKey)}">Verify &amp; Deliver ✓</button>`}
+            ${showPinBar ? '' : `<button type="button" class="del-stage-btn active" id="dp-active-pin-confirm" data-order-id="${escapeHtml(activeOrderKey)}" ${!isOnline ? 'disabled' : ''}>Verify &amp; Deliver ✓</button>`}
             <div class="dp-pin-error" id="dp-active-pin-error"></div>
           </div>
-          ${nextAction ? `<button type="button" class="dp-primary-stage-cta" id="dp-active-next-btn" data-order-id="${escapeHtml(activeOrderKey)}" data-next-status="${nextAction.next}">${nextAction.label}</button>` : ''}
+          ${nextAction ? `<button type="button" class="dp-primary-stage-cta" id="dp-active-next-btn" data-order-id="${escapeHtml(activeOrderKey)}" data-next-status="${nextAction.next}" ${!isOnline ? 'disabled' : ''}>${nextAction.label}</button>` : ''}
           <div class="delivery-stage-btns" style="border-top: none; padding-top: 0;">
-            <button type="button" class="del-stage-btn ${status === 'accepted' ? 'active' : ''}" data-active-step="accepted" data-order-id="${escapeHtml(activeOrderKey)}">✅ Accept</button>
-            <button type="button" class="del-stage-btn ${status === 'picked_up' ? 'active' : ''}" data-active-step="picked_up" data-order-id="${escapeHtml(activeOrderKey)}">📦 Picked Up</button>
-            <button type="button" class="del-stage-btn ${status === 'out_for_delivery' ? 'active' : ''}" data-active-step="out_for_delivery" data-order-id="${escapeHtml(activeOrderKey)}">🛵 Out for Delivery</button>
-            <button type="button" class="del-stage-btn ${status === 'delivered' ? 'active' : ''}" data-active-step="delivered" data-order-id="${escapeHtml(activeOrderKey)}">🏁 Delivered</button>
-            <button type="button" class="del-stage-btn issue ${status === 'delivery_issue' ? 'active' : ''}" id="dp-active-issue-toggle">⚠️ Issue / Delayed</button>
+            <button type="button" class="del-stage-btn ${status === 'accepted' ? 'active' : ''}" data-active-step="accepted" data-order-id="${escapeHtml(activeOrderKey)}" ${!isOnline ? 'disabled' : ''}>✅ Accept</button>
+            <button type="button" class="del-stage-btn ${status === 'picked_up' ? 'active' : ''}" data-active-step="picked_up" data-order-id="${escapeHtml(activeOrderKey)}" ${!isOnline ? 'disabled' : ''}>📦 Picked Up</button>
+            <button type="button" class="del-stage-btn ${status === 'out_for_delivery' ? 'active' : ''}" data-active-step="out_for_delivery" data-order-id="${escapeHtml(activeOrderKey)}" ${!isOnline ? 'disabled' : ''}>🛵 Out for Delivery</button>
+            <button type="button" class="del-stage-btn ${status === 'delivered' ? 'active' : ''}" data-active-step="delivered" data-order-id="${escapeHtml(activeOrderKey)}" ${!isOnline ? 'disabled' : ''}>🏁 Delivered</button>
+            <button type="button" class="del-stage-btn issue ${status === 'delivery_issue' ? 'active' : ''}" id="dp-active-issue-toggle" ${!isOnline ? 'disabled' : ''}>⚠️ Issue / Delayed</button>
           </div>
           <div class="delivery-issue-row" id="dp-active-issue-row" style="display: none;">
             <input type="text" id="dp-active-issue-input" placeholder="Enter delay or issue reason…" value="${escapeHtml(activeOrder.deliveryNote || '')}" />
@@ -4228,12 +4250,35 @@
     function renderDeliveryOrders() {
       const list = $('#dp-orders-list');
       if (!list) return;
+      const isOnline = isPartnerCurrentlyOnline();
 
       const filtered = cachedOrders.filter((o) => {
+        if (!isOnline && ['placed', 'confirmed', 'preparing', 'ready_for_pickup'].includes(o.orderStatus)) {
+          return false;
+        }
         if (currentFilter === 'active') return !['delivered', 'cancelled'].includes(o.orderStatus);
         if (currentFilter === 'all') return true;
         return o.orderStatus === currentFilter;
       });
+
+      if (!isOnline && (currentFilter === 'active' || filtered.length === 0)) {
+        list.innerHTML = `
+          <div class="dp-offline-banner-card" id="dp-offline-banner-card">
+            <div style="font-size: 28px; margin-bottom: 8px;">⚫</div>
+            <div style="font-size: 16px; font-weight: 800; color: #0f172a; margin-bottom: 4px;">
+              You are currently OFFLINE — Go ONLINE to receive new delivery requests
+            </div>
+            <div style="font-size: 13px; color: #64748b; margin-bottom: 14px;">
+              Incoming unassigned orders and dispatch actions are paused until you switch ONLINE.
+            </div>
+            <button type="button" class="dp-primary-stage-cta" id="dp-offline-go-online-btn" style="max-width: 220px; margin: 0 auto;">
+              🟢 Go ONLINE Now
+            </button>
+          </div>
+        `;
+        $('#dp-offline-go-online-btn')?.addEventListener('click', handleDutyToggle);
+        return;
+      }
 
       if (filtered.length === 0) {
         list.innerHTML = '<div style="padding: 28px; text-align: center; color: var(--text-muted); background: #fff; border-radius: 14px; border: 1px solid var(--border-subtle);">No orders in this category right now.</div>';
@@ -4283,8 +4328,8 @@
             <div style="font-size: 12px; color: var(--text-secondary);"><strong>Items:</strong> ${escapeHtml(itemsSummary || 'Order items')}</div>
             ${o.deliveryNote ? `<div class="order-delivery-note-alert ${o.orderStatus === 'delivery_issue' ? 'is-issue' : ''}" style="margin-top: 0;">📝 <span>${escapeHtml(o.deliveryNote)}</span></div>` : ''}
             <div class="delivery-stage-btns">
-              ${stageButtons.map((st) => `<button type="button" class="del-stage-btn ${o.orderStatus === st.key ? 'active' : ''}" data-del-id="${o._id}" data-del-status="${st.key}">${st.label}</button>`).join('')}
-              <button type="button" class="del-stage-btn issue ${o.orderStatus === 'delivery_issue' ? 'active' : ''}" data-del-issue-toggle="ws-${o._id}">⚠️ Delivery Issue / Delayed</button>
+              ${stageButtons.map((st) => `<button type="button" class="del-stage-btn ${o.orderStatus === st.key ? 'active' : ''}" data-del-id="${o._id}" data-del-status="${st.key}" ${!isOnline ? 'disabled' : ''}>${st.label}</button>`).join('')}
+              <button type="button" class="del-stage-btn issue ${o.orderStatus === 'delivery_issue' ? 'active' : ''}" data-del-issue-toggle="ws-${o._id}" ${!isOnline ? 'disabled' : ''}>⚠️ Delivery Issue / Delayed</button>
             </div>
             <div class="delivery-issue-row" id="del-issue-row-ws-${o._id}" style="display: none;">
               <input type="text" id="del-issue-note-ws-${o._id}" placeholder="Enter delay or issue reason…" value="${escapeHtml(o.deliveryNote || '')}" />

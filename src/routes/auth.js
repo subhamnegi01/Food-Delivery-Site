@@ -57,7 +57,13 @@ function serializeUser(user) {
     isGoldVip: Boolean(user.isGoldVip),
     goldVipExpiresAt: user.goldVipExpiresAt || null,
     goldVipPayment: user.goldVipPayment || null,
-    deliveryProfile: user.deliveryProfile || null,
+    deliveryProfile: user.deliveryProfile
+      ? {
+          ...(typeof user.deliveryProfile.toObject === 'function' ? user.deliveryProfile.toObject() : user.deliveryProfile),
+          isOnline: Boolean(user.deliveryProfile.isOnline === true),
+          isOnDuty: Boolean(user.deliveryProfile.isOnline === true),
+        }
+      : null,
     cart: sanitizeCart(user.cart),
     usedPromoCodes: Array.isArray(user.usedPromoCodes)
       ? [...new Set(user.usedPromoCodes.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean))]
@@ -152,7 +158,8 @@ router.post('/register', async (req, res) => {
       ...(assignedRole === 'delivery' ? {
         deliveryProfile: {
           partnerId: `KH-${Math.floor(1000 + Math.random() * 9000)}`,
-          isOnDuty: true,
+          isOnline: false,
+          isOnDuty: false,
           vehicleType,
           vehicleNumber,
           assignedCity,
@@ -238,7 +245,8 @@ router.post('/login', async (req, res) => {
           addresses: [],
           deliveryProfile: {
             partnerId: 'KH-9843',
-            isOnDuty: true,
+            isOnline: false,
+            isOnDuty: false,
             vehicleType: 'Honda Activa EV',
             vehicleNumber: 'DL-01-EV-4821',
             assignedCity: 'Delhi NCR',
@@ -278,6 +286,12 @@ router.post('/login', async (req, res) => {
     }
 
     user.lastLoginAt = new Date();
+    if (['delivery', 'delivery_partner'].includes(String(user.role || '').toLowerCase())) {
+      if (!user.deliveryProfile) user.deliveryProfile = {};
+      user.deliveryProfile.isOnline = false;
+      user.deliveryProfile.isOnDuty = false;
+      user.markModified('deliveryProfile');
+    }
     await user.save();
 
     const token = makeToken(user);

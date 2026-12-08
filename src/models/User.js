@@ -153,7 +153,8 @@ const UserSchema = new Schema(
 
     deliveryProfile: {
       partnerId: { type: String, default: '' },
-      isOnDuty: { type: Boolean, default: true },
+      isOnline: { type: Boolean, default: false },
+      isOnDuty: { type: Boolean, default: false },
       vehicleType: { type: String, default: 'Honda Activa EV' },
       vehicleNumber: { type: String, default: 'DL-01-EV-4821' },
       assignedCity: { type: String, trim: true, default: 'Delhi NCR' },
