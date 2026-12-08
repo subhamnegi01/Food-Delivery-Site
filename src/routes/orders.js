@@ -37,6 +37,121 @@ function parseDeliveryMinutes(str) {
   return parseInt(nums[0], 10) || 35;
 }
 
+const PROMO_CATALOG = {
+  KHAANA50: { discount: 50, minOrder: 299, freeDelivery: false, label: 'KHAANA50 applied! You saved ₹50 on this order' },
+  WELCOME100: { discount: 100, minOrder: 499, freeDelivery: false, label: 'WELCOME100 applied! You saved ₹100 on this order' },
+  WELCOME50: { discount: 50, minOrder: 199, freeDelivery: false, label: 'WELCOME50 applied! You saved ₹50 on this order' },
+  KHANA100: { discount: 100, minOrder: 499, freeDelivery: false, label: 'KHANA100 applied! You saved ₹100 on this order' },
+  FREEDEL: { discount: 0, minOrder: 0, freeDelivery: true, label: 'FREEDEL applied! Delivery fee waived' },
+};
+
+function normalizePromoCode(code) {
+  return String(code || '').trim().toUpperCase();
+}
+
+async function getCustomerUsedPromos(customerId) {
+  if (!customerId || !mongoose.Types.ObjectId.isValid(customerId)) return [];
+  const [userDoc, activePromoOrders] = await Promise.all([
+    User.findById(customerId).select('usedPromoCodes').lean(),
+    Order.find({
+      customerId,
+      promoCode: { $nin: ['', null] },
+      orderStatus: { $ne: 'cancelled' },
+    })
+      .select('promoCode')
+      .lean(),
+  ]);
+  const set = new Set();
+  (userDoc?.usedPromoCodes || []).forEach((c) => {
+    const norm = normalizePromoCode(c);
+    if (norm) set.add(norm);
+  });
+  (activePromoOrders || []).forEach((o) => {
+    const norm = normalizePromoCode(o.promoCode);
+    if (norm) set.add(norm);
+  });
+  return Array.from(set);
+}
+
+async function hasCustomerUsedPromo(customerId, code) {
+  const norm = normalizePromoCode(code);
+  if (!norm || !customerId || !mongoose.Types.ObjectId.isValid(customerId)) return false;
+  const usedList = await getCustomerUsedPromos(customerId);
+  return usedList.includes(norm);
+}
+
+/**
+ * GET /api/orders/used-promos
+ * Returns the authenticated customer's already-redeemed promo codes
+ */
+router.get('/used-promos', async (req, res) => {
+  try {
+    const tokenUser = parseAuthUser(req);
+    if (!tokenUser || !mongoose.Types.ObjectId.isValid(tokenUser.id)) {
+      return res.status(401).json({ success: false, error: 'Please sign in to check promo eligibility' });
+    }
+    const usedPromoCodes = await getCustomerUsedPromos(tokenUser.id);
+    res.json({ success: true, usedPromoCodes });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * POST /api/orders/validate-promo
+ * Validates a promo code against catalog rules & one-time-per-user usage
+ */
+router.post('/validate-promo', async (req, res) => {
+  try {
+    const tokenUser = parseAuthUser(req);
+    if (!tokenUser || !mongoose.Types.ObjectId.isValid(tokenUser.id)) {
+      return res.status(401).json({ success: false, error: 'Please sign in to apply promo codes' });
+    }
+    const code = normalizePromoCode(req.body?.promoCode || req.body?.code);
+    const itemTotal = Number(req.body?.itemTotal || 0);
+
+    if (!code) {
+      return res.status(400).json({ success: false, code: 'EMPTY_PROMO', error: 'Please enter a promo code.' });
+    }
+
+    const promoDef = PROMO_CATALOG[code];
+    if (!promoDef) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_PROMO',
+        error: 'Invalid promo code. Try KHAANA50, WELCOME100, or FREEDEL',
+      });
+    }
+
+    const alreadyUsed = await hasCustomerUsedPromo(tokenUser.id, code);
+    if (alreadyUsed) {
+      return res.status(400).json({
+        success: false,
+        code: 'PROMO_ALREADY_USED',
+        error: 'You have already used this promo code on a previous order.',
+      });
+    }
+
+    if (itemTotal < promoDef.minOrder) {
+      return res.status(400).json({
+        success: false,
+        code: 'PROMO_MIN_ORDER',
+        error: `Add items worth ₹${promoDef.minOrder} or more to use ${code}`,
+      });
+    }
+
+    res.json({
+      success: true,
+      promoCode: code,
+      discount: promoDef.discount,
+      freeDelivery: promoDef.freeDelivery,
+      message: `✓ ${promoDef.label}`,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 /**
  * POST /api/orders
  */
@@ -122,6 +237,22 @@ router.post('/', async (req, res) => {
     }
     payload.deliveryAddress = payload.deliveryAddress || payload.deliveryLocation?.addressText || '';
     payload.totalAmount = Number(payload.totalAmount || payload.pricing?.grandTotal || 0);
+
+    // Enforce strict One-Time-Per-User Promo Code Usage
+    const submittedPromo = normalizePromoCode(req.body.promoCode || req.body.pricing?.promoCode || '');
+    if (submittedPromo) {
+      const alreadyUsed = await hasCustomerUsedPromo(tokenUser.id, submittedPromo);
+      if (alreadyUsed) {
+        return res.status(400).json({
+          success: false,
+          code: 'PROMO_ALREADY_USED',
+          error: 'You have already used this promo code on a previous order.',
+        });
+      }
+      payload.promoCode = submittedPromo;
+    } else {
+      payload.promoCode = '';
+    }
     const rawPayMethod = String(payload.paymentMethod || payload.paymentDetails?.method || 'UPI').toUpperCase();
     payload.paymentMethod = rawPayMethod === 'COD' ? 'COD' : 'Prepaid';
     payload.deliveryStatus = 'Pending Rider';
@@ -172,10 +303,14 @@ router.post('/', async (req, res) => {
     // Broadcast live incoming order to online delivery partners via SSE
     orderEvents.emit('order:created', order.toObject ? order.toObject() : order);
 
-    // Clear the user's personal server-side cart on successful checkout
-    await User.findByIdAndUpdate(tokenUser.id, {
+    // Clear the user's personal server-side cart and record redeemed promoCode atomically
+    const userUpdate = {
       $set: { cart: { restaurantId: '', restaurantName: '', restaurantSlug: '', items: [] } },
-    }).catch(() => {});
+    };
+    if (order.promoCode) {
+      userUpdate.$addToSet = { usedPromoCodes: normalizePromoCode(order.promoCode) };
+    }
+    await User.findByIdAndUpdate(tokenUser.id, userUpdate).catch(() => {});
 
     res.status(201).json({ success: true, data: order });
   } catch (err) {
@@ -330,6 +465,24 @@ router.patch('/:id/cancel', async (req, res) => {
     await order.save();
     await order.populate('restaurantId', 'name slug images city deliveryTimeMinutes address');
 
+    // Restore promo code for reuse if cancelled before pickup and no other non-cancelled order uses it
+    let promoRestored = false;
+    const cancelledPromo = normalizePromoCode(order.promoCode);
+    if (cancelledPromo) {
+      const otherOrderUsingPromo = await Order.exists({
+        customerId: order.customerId,
+        promoCode: cancelledPromo,
+        orderStatus: { $ne: 'cancelled' },
+        _id: { $ne: order._id },
+      });
+      if (!otherOrderUsingPromo) {
+        await User.findByIdAndUpdate(order.customerId, {
+          $pull: { usedPromoCodes: cancelledPromo },
+        }).catch(() => {});
+        promoRestored = true;
+      }
+    }
+
     const orderObj = order.toObject ? order.toObject() : order;
     orderEvents.emit('order:cancelled', {
       _id: orderObj._id,
@@ -343,6 +496,8 @@ router.patch('/:id/cancel', async (req, res) => {
 
     res.json({
       success: true,
+      promoRestored,
+      restoredPromoCode: promoRestored ? cancelledPromo : '',
       message: isCod
         ? `Order #${order.orderId} cancelled (No Charge — COD)`
         : `Order #${order.orderId} cancelled (${refundStatus})`,

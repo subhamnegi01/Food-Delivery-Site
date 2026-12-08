@@ -4483,15 +4483,60 @@
     updatePaymentSummaryUI();
   }
 
-  function applyPromoCode(rawCode, silent = false) {
+  const PROMO_CHIP_LABELS = {
+    KHAANA50: '🏷️ KHAANA50 (₹50 OFF)',
+    WELCOME100: '🎁 WELCOME100 (₹100 OFF)',
+    FREEDEL: '🛵 FREEDEL',
+  };
+
+  function getUsedPromoCodes() {
+    const list = Array.isArray(state.user?.usedPromoCodes) ? state.user.usedPromoCodes : [];
+    return new Set(list.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean));
+  }
+
+  function renderPromoChipsState() {
+    const used = getUsedPromoCodes();
+    $$('.promo-chip').forEach((chip) => {
+      const code = String(chip.dataset.code || '').trim().toUpperCase();
+      const baseLabel = PROMO_CHIP_LABELS[code] || code;
+      const isUsed = used.has(code);
+      chip.disabled = isUsed;
+      chip.classList.toggle('used', isUsed);
+      chip.classList.toggle('active', !isUsed && state.promoCode === code);
+      chip.innerHTML = isUsed
+        ? `${escapeHtml(baseLabel)} <span class="promo-used-badge">Already Used</span>`
+        : escapeHtml(baseLabel);
+      if (isUsed && state.promoCode === code) {
+        state.promoCode = '';
+        state.promoDiscount = 0;
+        state.freeDeliveryPromo = false;
+      }
+    });
+  }
+
+  async function refreshUsedPromoCodes() {
+    if (!isUserSignedIn() || !state.token) {
+      renderPromoChipsState();
+      return;
+    }
+    try {
+      const res = await apiFetch('/orders/used-promos');
+      if (res?.success && Array.isArray(res.usedPromoCodes) && state.user) {
+        state.user.usedPromoCodes = res.usedPromoCodes.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean);
+        localStorage.setItem('kh_user', JSON.stringify(state.user));
+      }
+    } catch (_) {
+      // Ignore offline/network errors and use cached state.user.usedPromoCodes
+    }
+    renderPromoChipsState();
+    updatePaymentSummaryUI();
+  }
+
+  async function applyPromoCode(rawCode, silent = false) {
     const code = (rawCode || '').trim().toUpperCase();
     const input = $('#pay-promo-input');
     const msgEl = $('#pay-promo-msg');
     if (input) input.value = code;
-
-    $$('.promo-chip').forEach((chip) => {
-      chip.classList.toggle('active', chip.dataset.code === code);
-    });
 
     const itemTotal = state.cart.items.reduce((s, i) => s + i.price * i.quantity, 0);
 
@@ -4503,45 +4548,102 @@
         msgEl.textContent = '';
         msgEl.className = 'form-hint';
       }
+      renderPromoChipsState();
       updatePaymentSummaryUI();
       return;
     }
 
-    if (code === 'KHAANA50') {
-      if (itemTotal >= 299) {
-        state.promoCode = 'KHAANA50';
+    if (getUsedPromoCodes().has(code)) {
+      state.promoCode = '';
+      state.promoDiscount = 0;
+      state.freeDeliveryPromo = false;
+      if (msgEl) {
+        msgEl.textContent = 'You have already used this promo code on a previous order.';
+        msgEl.className = 'form-hint invalid';
+      }
+      if (!silent) showToast('You have already used this promo code on a previous order.', 'error');
+      renderPromoChipsState();
+      updatePaymentSummaryUI();
+      return;
+    }
+
+    if (isUserSignedIn() && state.token) {
+      try {
+        const res = await apiFetch('/orders/validate-promo', {
+          method: 'POST',
+          body: JSON.stringify({ promoCode: code, itemTotal }),
+        });
+        state.promoCode = res.promoCode || code;
+        state.promoDiscount = Number(res.discount || 0);
+        state.freeDeliveryPromo = Boolean(res.freeDelivery);
+        if (msgEl) {
+          msgEl.textContent = res.message || `✓ ${code} applied!`;
+          msgEl.className = 'form-hint valid';
+        }
+        if (!silent) showToast(`🏷️ ${res.message || `${code} applied!`}`);
+        renderPromoChipsState();
+        updatePaymentSummaryUI();
+        return;
+      } catch (err) {
+        const errMsg = err?.message || 'Could not apply promo code';
+        if (!/failed to fetch|networkerror/i.test(errMsg)) {
+          state.promoCode = '';
+          state.promoDiscount = 0;
+          state.freeDeliveryPromo = false;
+          if (/already used/i.test(errMsg) && state.user) {
+            const set = getUsedPromoCodes();
+            set.add(code);
+            state.user.usedPromoCodes = Array.from(set);
+            localStorage.setItem('kh_user', JSON.stringify(state.user));
+          }
+          if (msgEl) {
+            msgEl.textContent = errMsg;
+            msgEl.className = 'form-hint invalid';
+          }
+          if (!silent) showToast(errMsg, 'error');
+          renderPromoChipsState();
+          updatePaymentSummaryUI();
+          return;
+        }
+      }
+    }
+
+    if (code === 'KHAANA50' || code === 'WELCOME50') {
+      const minOrder = code === 'WELCOME50' ? 199 : 299;
+      if (itemTotal >= minOrder) {
+        state.promoCode = code;
         state.promoDiscount = 50;
         state.freeDeliveryPromo = false;
         if (msgEl) {
-          msgEl.textContent = '✓ KHAANA50 applied! You saved ₹50 on this order';
+          msgEl.textContent = `✓ ${code} applied! You saved ₹50 on this order`;
           msgEl.className = 'form-hint valid';
         }
-        if (!silent) showToast('🏷️ Promo KHAANA50 applied! ₹50 saved');
+        if (!silent) showToast(`🏷️ Promo ${code} applied! ₹50 saved`);
       } else {
         state.promoCode = '';
         state.promoDiscount = 0;
         state.freeDeliveryPromo = false;
         if (msgEl) {
-          msgEl.textContent = 'Add items worth ₹299 or more to use KHAANA50';
+          msgEl.textContent = `Add items worth ₹${minOrder} or more to use ${code}`;
           msgEl.className = 'form-hint invalid';
         }
       }
-    } else if (code === 'WELCOME100') {
+    } else if (code === 'WELCOME100' || code === 'KHANA100') {
       if (itemTotal >= 499) {
-        state.promoCode = 'WELCOME100';
+        state.promoCode = code;
         state.promoDiscount = 100;
         state.freeDeliveryPromo = false;
         if (msgEl) {
-          msgEl.textContent = '✓ WELCOME100 applied! You saved ₹100 on this order';
+          msgEl.textContent = `✓ ${code} applied! You saved ₹100 on this order`;
           msgEl.className = 'form-hint valid';
         }
-        if (!silent) showToast('🎁 Promo WELCOME100 applied! ₹100 saved');
+        if (!silent) showToast(`🎁 Promo ${code} applied! ₹100 saved`);
       } else {
         state.promoCode = '';
         state.promoDiscount = 0;
         state.freeDeliveryPromo = false;
         if (msgEl) {
-          msgEl.textContent = 'Add items worth ₹499 or more to use WELCOME100';
+          msgEl.textContent = `Add items worth ₹499 or more to use ${code}`;
           msgEl.className = 'form-hint invalid';
         }
       }
@@ -4564,6 +4666,7 @@
       }
     }
 
+    renderPromoChipsState();
     updatePaymentSummaryUI();
   }
 
@@ -4623,6 +4726,8 @@
     }
 
     renderPaymentOrderItems();
+    renderPromoChipsState();
+    refreshUsedPromoCodes();
     selectPaymentMethod(state.paymentMethod || 'UPI');
     showPage('payment', { skipHistory: options.skipHistory });
   }
@@ -4848,6 +4953,7 @@
         coordinates: [cityCoord.lng, cityCoord.lat],
       },
       specialInstructions,
+      promoCode: state.promoCode || '',
     };
 
     // Cancel any pending background cart PUT so it never overwrites checkout cart clearance
@@ -4931,10 +5037,17 @@
     renderOrderReceipt(receipt);
 
     state.lastOrder = receipt;
+    if (savedToServer && state.promoCode && state.user) {
+      const usedSet = getUsedPromoCodes();
+      usedSet.add(String(state.promoCode).trim().toUpperCase());
+      state.user.usedPromoCodes = Array.from(usedSet);
+      localStorage.setItem('kh_user', JSON.stringify(state.user));
+    }
     state.cart = emptyCart();
     state.promoCode = '';
     state.promoDiscount = 0;
     state.freeDeliveryPromo = false;
+    renderPromoChipsState();
     if ($('#pay-promo-input')) $('#pay-promo-input').value = '';
     if ($('#pay-promo-msg')) {
       $('#pay-promo-msg').textContent = '';
@@ -5791,6 +5904,14 @@
           method: 'PATCH',
           body: JSON.stringify({ reason }),
         });
+        if (res.promoRestored && res.restoredPromoCode && state.user) {
+          const restored = String(res.restoredPromoCode).trim().toUpperCase();
+          state.user.usedPromoCodes = (state.user.usedPromoCodes || []).filter(
+            (c) => String(c || '').trim().toUpperCase() !== restored
+          );
+          localStorage.setItem('kh_user', JSON.stringify(state.user));
+          renderPromoChipsState();
+        }
         closeCancelOrderModal();
         showToast(`✅ ${res.message || 'Order cancelled!'}`);
         await fetchCustomerOrders({ showLoader: false });

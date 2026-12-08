@@ -59,6 +59,9 @@ function serializeUser(user) {
     goldVipPayment: user.goldVipPayment || null,
     deliveryProfile: user.deliveryProfile || null,
     cart: sanitizeCart(user.cart),
+    usedPromoCodes: Array.isArray(user.usedPromoCodes)
+      ? [...new Set(user.usedPromoCodes.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean))]
+      : [],
   };
 }
 

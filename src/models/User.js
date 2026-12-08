@@ -126,6 +126,11 @@ const UserSchema = new Schema(
       default: () => ({ restaurantId: '', restaurantName: '', restaurantSlug: '', items: [] }),
     },
 
+    usedPromoCodes: {
+      type: [String],
+      default: [],
+    },
+
     isGoldVip: { type: Boolean, default: false },
     goldVipExpiresAt: { type: Date, default: null },
     goldVipPayment: {

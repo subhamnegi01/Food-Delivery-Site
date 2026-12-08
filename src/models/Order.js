@@ -289,6 +289,14 @@ const OrderSchema = new Schema(
       default: '',
     },
 
+    promoCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: '',
+      index: true,
+    },
+
     cancellationReason: {
       type: String,
       trim: true,
