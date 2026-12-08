@@ -8,6 +8,7 @@ const mongoose = require('mongoose');
 const Order = require('../models/Order');
 const User = require('../models/User');
 const orderEvents = require('../utils/orderEvents');
+const { resolveOrderDeliveryPin, verifyDeliveryPin } = require('../utils/deliveryPin');
 
 const DELIVERY_ALLOWED_STATUSES = [
   'accepted',
@@ -132,16 +133,29 @@ router.get('/orders', requireDelivery, async (req, res) => {
           return normalizeCity(orderCity) === normalizeCity(partnerCity);
         });
 
+    const backfillOps = [];
     const orders = cityScopedOrders.map((o) => {
+      const resolvedPin = resolveOrderDeliveryPin(o);
+      if (String(o.deliveryPin || '').trim() !== resolvedPin) {
+        backfillOps.push({
+          updateOne: {
+            filter: { _id: o._id },
+            update: { $set: { deliveryPin: resolvedPin } },
+          },
+        });
+      }
       const { deliveryPin, ...safeOrder } = o;
       return {
         ...safeOrder,
         city: o.city || o.restaurantCity || o.restaurantId?.city || '',
-        hasDeliveryPin: Boolean(deliveryPin),
+        hasDeliveryPin: Boolean(resolvedPin),
         userId: o.customerId || o.userId,
         totalAmount: o.pricing?.grandTotal ?? o.totalAmount ?? 0,
       };
     });
+    if (backfillOps.length > 0) {
+      Order.bulkWrite(backfillOps).catch(() => {});
+    }
 
     const deliveredOrders = orders.filter((o) => o.orderStatus === 'delivered');
     const tripFare = deliveredOrders.reduce(
@@ -350,10 +364,16 @@ router.patch('/orders/:id/status', requireDelivery, async (req, res) => {
       return res.status(400).json({ success: false, error: 'Cannot update a cancelled order' });
     }
 
+    // Ensure older/seeded orders have a deterministic normalized 4-digit PIN
+    const expectedPin = resolveOrderDeliveryPin(order);
+    if (String(order.deliveryPin || '').trim() !== expectedPin) {
+      order.deliveryPin = expectedPin;
+    }
+
     // Verify 4-digit Delivery Handover PIN before marking Delivered
-    if (status === 'delivered' && order.deliveryPin) {
-      const enteredPin = String(req.body?.deliveryPin || '').trim();
-      if (!/^\d{4}$/.test(enteredPin) || enteredPin !== String(order.deliveryPin).trim()) {
+    if (status === 'delivered') {
+      const enteredPin = String(req.body?.deliveryPin ?? '').trim();
+      if (!verifyDeliveryPin(enteredPin, order)) {
         return res.status(400).json({
           success: false,
           code: 'INVALID_DELIVERY_PIN',

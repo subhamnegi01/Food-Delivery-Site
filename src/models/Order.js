@@ -358,6 +358,8 @@ OrderSchema.pre('validate', async function () {
   }
   if (!this.deliveryPin) {
     this.deliveryPin = String(Math.floor(1000 + Math.random() * 9000));
+  } else {
+    this.deliveryPin = String(this.deliveryPin).trim().replace(/\D/g, '').slice(-4).padStart(4, '0');
   }
 });
 

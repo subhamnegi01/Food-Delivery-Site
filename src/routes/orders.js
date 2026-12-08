@@ -10,6 +10,7 @@ const User = require('../models/User');
 const Restaurant = require('../models/Restaurant');
 const MenuItem = require('../models/MenuItem');
 const orderEvents = require('../utils/orderEvents');
+const { normalizeDeliveryPin, resolveOrderDeliveryPin } = require('../utils/deliveryPin');
 const { validateCityPinServiceability } = require('../../public/js/city-pin-map');
 
 const inFlightOrderLocks = new Set();
@@ -125,9 +126,7 @@ router.post('/', async (req, res) => {
     payload.paymentMethod = rawPayMethod === 'COD' ? 'COD' : 'Prepaid';
     payload.deliveryStatus = 'Pending Rider';
     payload.orderStatus = 'placed';
-    if (!payload.deliveryPin) {
-      payload.deliveryPin = String(Math.floor(1000 + Math.random() * 9000));
-    }
+    payload.deliveryPin = normalizeDeliveryPin(payload.deliveryPin) || String(Math.floor(1000 + Math.random() * 9000));
 
     // Ensure each item has a valid ObjectId for menuItemId
     if (Array.isArray(payload.items)) {
@@ -207,7 +206,24 @@ router.get('/', async (req, res) => {
       .limit(50)
       .lean();
 
-    res.json({ success: true, count: orders.length, data: orders });
+    const backfillOps = [];
+    const normalizedOrders = orders.map((o) => {
+      const resolvedPin = resolveOrderDeliveryPin(o);
+      if (String(o.deliveryPin || '').trim() !== resolvedPin) {
+        backfillOps.push({
+          updateOne: {
+            filter: { _id: o._id },
+            update: { $set: { deliveryPin: resolvedPin } },
+          },
+        });
+      }
+      return { ...o, deliveryPin: resolvedPin };
+    });
+    if (backfillOps.length > 0) {
+      Order.bulkWrite(backfillOps).catch(() => {});
+    }
+
+    res.json({ success: true, count: normalizedOrders.length, data: normalizedOrders });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -240,6 +256,12 @@ router.get('/:orderId', async (req, res) => {
     const isAdmin = String(tokenUser.role || '').toLowerCase() === 'admin';
     if (!isOwner && !isAdmin) {
       return res.status(404).json({ success: false, error: 'Order not found in your account' });
+    }
+
+    const resolvedPin = resolveOrderDeliveryPin(order);
+    if (String(order.deliveryPin || '').trim() !== resolvedPin) {
+      Order.updateOne({ _id: order._id }, { $set: { deliveryPin: resolvedPin } }).catch(() => {});
+      order.deliveryPin = resolvedPin;
     }
 
     res.json({ success: true, data: order });

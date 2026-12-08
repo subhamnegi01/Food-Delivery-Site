@@ -4095,28 +4095,29 @@
                   ? { next: 'delivered', label: 'MARK DELIVERED ✓' }
                   : null;
 
-        if (enteredDeliveryPinOrderId !== activeOrder._id) {
+        const activeOrderKey = String(activeOrder._id || activeOrder.orderId || '');
+        if (enteredDeliveryPinOrderId !== activeOrderKey) {
           enteredDeliveryPin = '';
-          enteredDeliveryPinOrderId = activeOrder._id;
+          enteredDeliveryPinOrderId = activeOrderKey;
         }
         const showPinBar = nextAction?.next === 'delivered';
-        const savedPinVal = enteredDeliveryPinOrderId === activeOrder._id ? enteredDeliveryPin : '';
+        const savedPinVal = enteredDeliveryPinOrderId === activeOrderKey ? enteredDeliveryPin : '';
         controlsEl.innerHTML = `
           <div class="dp-pin-verify-bar" id="dp-active-pin-bar" style="display: ${showPinBar ? 'flex' : 'none'};">
             <div style="flex: 1; min-width: 170px;">
               <div style="font-size: 12.5px; font-weight: 800; color: #9a3412;">🔐 Delivery Handover PIN</div>
               <div style="font-size: 11.5px; color: #c2410c;">Ask the customer for their 4-digit PIN before marking delivered</div>
             </div>
-            <input type="text" class="dp-pin-input" id="dp-active-pin-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="••••" value="${escapeHtml(savedPinVal)}" />
-            ${showPinBar ? '' : `<button type="button" class="del-stage-btn active" id="dp-active-pin-confirm">Verify &amp; Deliver ✓</button>`}
+            <input type="text" class="dp-pin-input" id="dp-active-pin-input" data-order-id="${escapeHtml(activeOrderKey)}" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="••••" value="${escapeHtml(savedPinVal)}" />
+            ${showPinBar ? '' : `<button type="button" class="del-stage-btn active" id="dp-active-pin-confirm" data-order-id="${escapeHtml(activeOrderKey)}">Verify &amp; Deliver ✓</button>`}
             <div class="dp-pin-error" id="dp-active-pin-error"></div>
           </div>
-          ${nextAction ? `<button type="button" class="dp-primary-stage-cta" id="dp-active-next-btn" data-next-status="${nextAction.next}">${nextAction.label}</button>` : ''}
+          ${nextAction ? `<button type="button" class="dp-primary-stage-cta" id="dp-active-next-btn" data-order-id="${escapeHtml(activeOrderKey)}" data-next-status="${nextAction.next}">${nextAction.label}</button>` : ''}
           <div class="delivery-stage-btns" style="border-top: none; padding-top: 0;">
-            <button type="button" class="del-stage-btn ${status === 'accepted' ? 'active' : ''}" data-active-step="accepted">✅ Accept</button>
-            <button type="button" class="del-stage-btn ${status === 'picked_up' ? 'active' : ''}" data-active-step="picked_up">📦 Picked Up</button>
-            <button type="button" class="del-stage-btn ${status === 'out_for_delivery' ? 'active' : ''}" data-active-step="out_for_delivery">🛵 Out for Delivery</button>
-            <button type="button" class="del-stage-btn ${status === 'delivered' ? 'active' : ''}" data-active-step="delivered">🏁 Delivered</button>
+            <button type="button" class="del-stage-btn ${status === 'accepted' ? 'active' : ''}" data-active-step="accepted" data-order-id="${escapeHtml(activeOrderKey)}">✅ Accept</button>
+            <button type="button" class="del-stage-btn ${status === 'picked_up' ? 'active' : ''}" data-active-step="picked_up" data-order-id="${escapeHtml(activeOrderKey)}">📦 Picked Up</button>
+            <button type="button" class="del-stage-btn ${status === 'out_for_delivery' ? 'active' : ''}" data-active-step="out_for_delivery" data-order-id="${escapeHtml(activeOrderKey)}">🛵 Out for Delivery</button>
+            <button type="button" class="del-stage-btn ${status === 'delivered' ? 'active' : ''}" data-active-step="delivered" data-order-id="${escapeHtml(activeOrderKey)}">🏁 Delivered</button>
             <button type="button" class="del-stage-btn issue ${status === 'delivery_issue' ? 'active' : ''}" id="dp-active-issue-toggle">⚠️ Issue / Delayed</button>
           </div>
           <div class="delivery-issue-row" id="dp-active-issue-row" style="display: none;">
@@ -4127,10 +4128,10 @@
 
         const activePinEl = $('#dp-active-pin-input');
         activePinEl?.addEventListener('input', (e) => {
-          const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+          const digits = String(e.target.value || '').replace(/\D/g, '').slice(0, 4);
           if (e.target.value !== digits) e.target.value = digits;
           enteredDeliveryPin = digits;
-          enteredDeliveryPinOrderId = activeOrder._id;
+          enteredDeliveryPinOrderId = String(e.target.dataset.orderId || activeOrderKey);
           const pinErr = $('#dp-active-pin-error');
           if (pinErr && digits.length > 0) pinErr.style.display = 'none';
         });
@@ -4139,14 +4140,16 @@
           const pinBar = $('#dp-active-pin-bar');
           const pinInput = $('#dp-active-pin-input');
           const pinErr = $('#dp-active-pin-error');
+          const targetOrderId = String(pinInput?.dataset?.orderId || activeOrderKey || '').trim();
           if (pinBar && pinBar.style.display === 'none') {
             pinBar.style.display = 'flex';
             pinInput?.focus();
             return;
           }
-          const domPin = (pinInput?.value || '').replace(/\D/g, '').trim();
-          const pin = domPin || enteredDeliveryPin;
+          const domPin = String(pinInput?.value || '').replace(/\D/g, '').trim();
+          const pin = String(domPin || (enteredDeliveryPinOrderId === targetOrderId ? enteredDeliveryPin : '')).trim();
           enteredDeliveryPin = pin;
+          enteredDeliveryPinOrderId = targetOrderId;
           if (!/^\d{4}$/.test(pin)) {
             if (pinErr) {
               pinErr.textContent = '⚠️ Please enter the 4-digit Delivery Handover PIN from the customer.';
@@ -4157,7 +4160,7 @@
             return;
           }
           if (pinErr) pinErr.style.display = 'none';
-          updateDeliveryOrderStatus(activeOrder._id, 'delivered', '', pin, pinErr);
+          updateDeliveryOrderStatus(targetOrderId, 'delivered', '', pin, pinErr);
         };
 
         $('#dp-active-next-btn')?.addEventListener('click', () => {
@@ -4289,7 +4292,7 @@
             </div>
             <div class="dp-pin-verify-bar" id="del-pin-row-ws-${o._id}" style="display: ${queuePins[o._id] ? 'flex' : 'none'}; margin-top: 8px; margin-bottom: 0;">
               <span style="font-size: 12px; font-weight: 700; color: #9a3412;">🔐 Customer 4-Digit PIN:</span>
-              <input type="text" class="dp-pin-input" id="del-pin-input-ws-${o._id}" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="••••" value="${escapeHtml(queuePins[o._id] || '')}" />
+              <input type="text" class="dp-pin-input" id="del-pin-input-ws-${o._id}" data-order-id="${escapeHtml(o._id)}" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" placeholder="••••" value="${escapeHtml(queuePins[o._id] || '')}" />
               <button type="button" class="del-stage-btn active" data-del-pin-confirm="${o._id}">Verify &amp; Deliver ✓</button>
               <div class="dp-pin-error" id="del-pin-err-ws-${o._id}"></div>
             </div>
@@ -4321,8 +4324,8 @@
       });
       list.querySelectorAll('[data-del-pin-confirm]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const oid = btn.dataset.delPinConfirm;
-          const pin = ($(`#del-pin-input-ws-${oid}`)?.value || '').trim();
+          const oid = String(btn.dataset.delPinConfirm || '').trim();
+          const pin = String($(`#del-pin-input-ws-${oid}`)?.value || '').replace(/\D/g, '').trim();
           const errEl = $(`#del-pin-err-ws-${oid}`);
           if (!/^\d{4}$/.test(pin)) {
             if (errEl) { errEl.textContent = '⚠️ Enter 4-digit Delivery PIN'; errEl.style.display = 'block'; }
@@ -5430,10 +5433,10 @@
               </div>
               <div class="order-rider-right">
                 ${order.assignedRiderPhone ? `<a href="tel:${escapeHtml(order.assignedRiderPhone)}" class="order-rider-call-btn">📞 Call Rider</a>` : ''}
-                ${active && order.deliveryPin ? `
+                ${active ? `
                   <div class="order-pin-badge" title="Share this 4-digit PIN with your delivery partner at handover">
                     <span>🔐 Delivery PIN</span>
-                    <span class="order-pin-digits">${escapeHtml(order.deliveryPin)}</span>
+                    <span class="order-pin-digits">${escapeHtml((() => { const d = String(order.deliveryPin || '').trim().replace(/\D/g, ''); if (d) return d.slice(-4).padStart(4, '0'); const s = String(order._id || order.orderId || '').trim(); if (!s) return '0000'; let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 10000; return String(h).padStart(4, '0'); })())}</span>
                   </div>
                 ` : ''}
               </div>

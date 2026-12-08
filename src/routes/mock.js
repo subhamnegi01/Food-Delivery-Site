@@ -923,6 +923,17 @@ router.patch('/delivery/orders/:id/status', (req, res) => {
   const { status, note = '' } = req.body || {};
   const ord = mockOrders.find((o) => o._id === req.params.id || o.orderId === req.params.id);
   if (!ord) return res.status(404).json({ success: false, error: 'Order not found' });
+  if (status === 'delivered') {
+    const { verifyDeliveryPin, resolveOrderDeliveryPin } = require('../utils/deliveryPin');
+    ord.deliveryPin = resolveOrderDeliveryPin(ord);
+    if (!verifyDeliveryPin(req.body?.deliveryPin, ord)) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_DELIVERY_PIN',
+        error: 'Invalid 4-digit Delivery Handover PIN. Ask the customer for their PIN before marking delivered.',
+      });
+    }
+  }
   ord.orderStatus = status;
   ord.deliveryNote = String(note || '').trim();
   res.json({ success: true, message: `Order updated to ${status}`, data: ord });
